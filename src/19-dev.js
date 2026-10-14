@@ -2,7 +2,15 @@
 (() => {
 const U = A.ui, h = (...a) => U.h(...a), S = () => A.S, G = A.G;
 const D = (A.dev = {});
-D.toggle = () => U.toggleWin('dev');
+const HASH = '34bba816';
+const hs = (t) => { let x = 2166136261; for (const ch of String(t)) { x ^= ch.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; } return x.toString(16).padStart(8, '0'); };
+const ok = () => { try { return localStorage.getItem('af_dev') === HASH || /^(localhost|127\.0\.0\.1)$/.test(location.hostname); } catch (e) { return false; } };
+D.toggle = (code) => {
+  if (code) { if (hs(code.trim()) === HASH) { try { localStorage.setItem('af_dev', HASH); } catch (e) {} U.toast('🛠️ ปลดล็อกแผงผู้พัฒนาบนเครื่องนี้แล้ว', 'good'); } else return U.toast('รหัสไม่ถูกต้อง', 'bad'); }
+  if (!ok()) return U.toast('แผงผู้พัฒนาถูกล็อก — พิมพ์ /dev ตามด้วยรหัส', 'bad');
+  U.toggleWin('dev');
+};
+D.lock = () => { try { localStorage.removeItem('af_dev'); } catch (e) {} U.closeWin('dev'); U.toast('ล็อกแผงผู้พัฒนาแล้ว'); };
 
 D.setClass = (k, body) => {
   const s = S(), old = A.CLASSES[s.cls], c = A.CLASSES[k];
@@ -25,16 +33,16 @@ const spawn = (k) => {
 
 // animation viewer: draws every class sprite looping walk → wind-up → strike
 const viewer = () => {
-  const cv = h('canvas', { width: 720, height: 170, style: 'width:100%;background:#151726;border-radius:8px' });
+  const cv = h('canvas', { width: 720, height: 210, style: 'width:100%;background:#151726;border-radius:8px' });
   const g = cv.getContext('2d'); let t = 0, last = performance.now();
   const keys = Object.keys(A.CLASSES);
   const loop = (now) => {
     if (!cv.isConnected) return; requestAnimationFrame(loop);
-    t += (now - last) / 1000; last = now; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 720, 170);
+    t += (now - last) / 1000; last = now; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 720, 210);
     const ph = t % 3, atk = ph > 2, swing = atk ? (ph - 2) : 0;
     ['m', 'f'].forEach((b, row) => keys.forEach((k, i) => {
       const c = A.CLASSES[k];
-      g.setTransform(1.3, 0, 0, 1.3, 60 + i * 120, 72 + row * 82);
+      g.setTransform(1.2, 0, 0, 1.2, 60 + i * 120, 100 + row * 100);
       A.drawHuman(g, { spr: k + '_' + b, body: b, outfit: c.outfit, trim: c.trim, hs: c.hs }, { face: 1, walk: t * 6, moving: !atk, attacking: atk, swing, weapon: c.wcls, el: A.WCLASS[c.wcls].el });
     }));
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#94a3b8'; g.font = '11px sans-serif'; g.fillText(atk ? 'โจมตี' : 'เดิน', 8, 14);
@@ -76,6 +84,7 @@ U.WINS.dev = { title: 'แผงผู้พัฒนา', icon: '🛠️', w: 7
   sec('เซฟ'); r = row();
   btn(r, '💾 บันทึกตอนนี้', () => { A.save(); U.toast('บันทึกแล้ว', 'good'); });
   r.append(h('button.btn.sm', { onclick: () => { if (r.dataset.c) A.resetSave(); else { r.dataset.c = 1; U.toast('กดอีกครั้งเพื่อยืนยันลบเซฟ', 'bad'); } } }, '🗑️ ลบเซฟเริ่มใหม่'));
-  b.append(h('div.sub', { style: 'margin-top:8px' }, 'เปิด/ปิดแผงนี้: กด F10 หรือพิมพ์ /dev ในช่องแชท'));
+  btn(r, '🔒 ล็อกแผงบนเครื่องนี้', () => D.lock());
+  b.append(h('div.sub', { style: 'margin-top:8px' }, 'เปิด/ปิด: กด F10 หรือพิมพ์ /dev · ครั้งแรกบนเครื่องใหม่พิมพ์ /dev ตามด้วยรหัส'));
 } };
 })();

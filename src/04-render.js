@@ -92,12 +92,30 @@ A.SKINS = SKIN.concat(['#f6dcc3', '#5e3b26']);
 // ------------------------------------------------------------------ pixel sprites (Gemini-generated, public/assets/spr)
 const SPRC = {};
 A.sprImg = (key) => { if (!key) return null; let im = SPRC[key]; if (im === undefined) { const src = A.ASSETS && A.ASSETS['spr_' + key]; if (!src) { SPRC[key] = null; return null; } im = SPRC[key] = new Image(); im.src = src; } return im && im.complete && im.naturalWidth ? im : null; };
+const SMETA = new WeakMap();
+A.sprMeta = (img, n) => { let m = SMETA.get(img); if (m) return m; m = { r: 1 };
+  try { const cw = Math.floor(img.naturalWidth / n), hh = img.naturalHeight, cv = document.createElement('canvas'); cv.width = cw; cv.height = hh; const g = cv.getContext('2d'); g.drawImage(img, 0, 0, cw, hh, 0, 0, cw, hh); const d = g.getImageData(0, 0, cw, hh).data; let top = hh; for (let y = 0; y < hh && top === hh; y++) for (let x = 0; x < cw; x++) if (d[(y * cw + x) * 4 + 3] > 40) { top = y; break; } m.r = hh / Math.max(8, hh - top); } catch (e) {}
+  SMETA.set(img, m); return m; };
 A.drawSprite = (c, img, look, an) => {
   const f = an.face || 1, t = an.walk || 0, big = look.big || 1;
   const H = 58 * big, W = (img.naturalWidth * H) / img.naturalHeight;
   const bob = an.moving ? Math.abs(Math.sin(t * 9)) * 2.2 : 0, sq = an.moving ? 1 + Math.sin(t * 18) * 0.03 : 1 + Math.sin(t * 2.2) * 0.015;
   c.save();
-  if (an.roll) { c.rotate(an.roll * 6.28 * f); c.translate(0, -14); }
+  if (an.roll) {
+    const p = an.roll, rs = look.spr && A.sprImg(look.spr + '_roll');
+    if (rs) { // pixel roll frames: 4 cells (crouch, tuck, tuck, rise) + afterimages
+      const cw = rs.naturalWidth / 4, Hs = H * 1.05, Ws = (cw * Hs) / rs.naturalHeight, fr = Math.min(3, Math.floor(p * 4));
+      c.scale(f, 1);
+      for (let k = 2; k >= 0; k--) { const pf = Math.max(0, fr - k); c.globalAlpha = k ? 0.18 / k : 1; c.drawImage(rs, pf * cw, 0, cw, rs.naturalHeight, -Ws / 2 - k * 9, -Hs, Ws, Hs); }
+      c.globalAlpha = 1; c.restore(); return;
+    }
+    // fallback tumble around body centre, squashed into a ball, with afterimages
+    const cy = -H * 0.38, ang = Math.sin(p * Math.PI / 2) * 6.28 * f, sqz = 0.62 + 0.38 * Math.abs(Math.cos(p * Math.PI));
+    for (let k = 2; k >= 0; k--) {
+      c.save(); c.globalAlpha = k ? 0.16 / k : 1; c.translate(-f * k * 8, cy * sqz); c.rotate(ang - f * k * 0.5); c.scale(f * sqz, sqz); c.drawImage(img, -W / 2, -cy - H, W, H); c.restore();
+    }
+    c.restore(); return;
+  }
   const sw = an.attacking && !(look.spr && A.sprImg(look.spr + '_anim')) ? Math.sin((an.swing || 0) * Math.PI) : 0;
   c.scale(f, 1); c.translate(sw * 5, -bob); c.rotate(sw * 0.16);
   const sheet = look.spr && A.sprImg(look.spr + '_anim');
@@ -105,7 +123,9 @@ A.drawSprite = (c, img, look, an) => {
     const cw = sheet.naturalWidth / 6, Hs = H * 1.18, Ws = (cw * Hs) / sheet.naturalHeight;
     const fr = an.attacking ? ((an.swing || 0) < 0.45 ? 4 : 5) : an.moving ? Math.floor(t * 9) % 4 : 0;
     c.drawImage(sheet, fr * cw, 0, cw, sheet.naturalHeight, -Ws / 2, -Hs * (an.moving ? 1 : sq), Ws, Hs * (an.moving ? 1 : sq));
-  } else c.drawImage(img, -W / 2, -H * sq, W, H * sq);
+  } else { const idl = !an.moving && look.spr && A.sprImg(look.spr + '_idle');
+    if (idl) { const cw = idl.naturalWidth / 4, Hs = H * A.sprMeta(idl, 4).r, Ws = (cw * Hs) / idl.naturalHeight, fr = Math.floor(t * 2.2 + (look.seed || 0)) % 4; c.drawImage(idl, fr * cw, 0, cw, idl.naturalHeight, -Ws / 2, -Hs, Ws, Hs); }
+    else c.drawImage(img, -W / 2, -H * sq, W, H * sq); }
   if (an.attacking && !sheet) { const col = (A.ELC && A.ELC[an.el]) || '#e5e7eb'; c.strokeStyle = col; c.globalAlpha = 0.75 * sw; c.lineWidth = 3; c.shadowColor = col; c.shadowBlur = 8; c.beginPath(); c.arc(10, -28, 22, -1.3, -1.3 + 2.4 * (an.swing || 0)); c.stroke(); c.shadowBlur = 0; c.globalAlpha = 1; }
   c.restore();
 };
@@ -120,8 +140,10 @@ A.drawMonSprite = (c, img, e, t) => {
   c.save(); c.scale(-(e.face || 1), 1); c.translate(-atk * 6, -bob);
   if (e.submerged) c.globalAlpha *= 0.35;
   if (e.def && e.def.boss) { c.shadowColor = 'rgba(181,108,255,.55)'; c.shadowBlur = 12; }
-  c.drawImage(img, -W / 2, -H * sq, W, H * sq); c.shadowBlur = 0;
-  if (e.windUp > 0 || e.tele > 0) { c.globalAlpha = 0.25 + Math.sin(t * 30) * 0.15; c.globalCompositeOperation = 'lighter'; c.drawImage(img, -W / 2, -H * sq, W, H * sq); c.globalCompositeOperation = 'source-over'; }
+  const sh = A.sprImg('m_' + e.kind + '_anim'); let src = img, sx = 0, sw = img.naturalWidth, dw = W, dh = H * sq;
+  if (sh) { const cw = sh.naturalWidth / 4, Hs = H * A.sprMeta(sh, 4).r; const fr = (e.windUp > 0 || e.tele > 0) ? 2 : e.atkT > 0 ? 3 : (e.moving || fly) ? Math.floor(t * (fly ? 8 : 6) + (e.seed || 0) * 5) % 2 : (Math.floor(t * 1.5 + (e.seed || 0) * 5) % 2); src = sh; sx = fr * cw; sw = cw; dh = Hs * (fr < 2 && !e.moving ? sq : 1); dw = (cw * Hs) / sh.naturalHeight; c.translate(atk * 6, 0); }
+  c.drawImage(src, sx, 0, sw, src.naturalHeight, -dw / 2, -dh, dw, dh); c.shadowBlur = 0;
+  if (e.windUp > 0 || e.tele > 0) { c.globalAlpha = 0.25 + Math.sin(t * 30) * 0.15; c.globalCompositeOperation = 'lighter'; c.drawImage(src, sx, 0, sw, src.naturalHeight, -dw / 2, -dh, dw, dh); c.globalCompositeOperation = 'source-over'; }
   c.restore();
 };
 A.drawHuman = (c, look, an) => {

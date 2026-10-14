@@ -86,7 +86,7 @@ U.sendChat = () => {
     case 'w': case 'whisper': A.net.chat(arg.slice(1).join(' '), 'whisper', arg[0]); return U.chatLine('ถึง ' + arg[0], arg.slice(1).join(' '), 'whisper');
     case 'p': return A.net.chat(rest, 'party'); case 'g': return A.net.chat(rest, 'guild');
     case 'duel': return A.net.request('duel', arg[0]); case 'trade': return A.net.request('trade', arg[0]); case 'party': case 'invite': return A.net.request('party', arg[0]);
-    case 'dev': return A.dev && A.dev.toggle();
+    case 'dev': return A.dev && A.dev.toggle(rest);
     case 'gg': A.net.chat('GG! 👏'); return; case 'help': return U.toggleWin('keys');
     case 'name': if (rest) { S().name = rest.slice(0, 16); A.net.sendState(true); U.toast('เปลี่ยนชื่อเป็น ' + A.esc(S().name), 'good'); } return;
   } }

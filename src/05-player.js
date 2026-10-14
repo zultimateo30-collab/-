@@ -173,7 +173,7 @@ A.player.update = (dt) => {
   if (P.blocking) spd *= 0.45;
   if (P.atkT > 0 && !mounted) spd *= 0.35;
   // roll
-  if (P.rollT > 0) { P.rollT -= dt; const rs = 9.5 * st.rollMul; A.moveEnt(P, P.rollDx * rs * dt, P.rollDy * rs * dt); }
+  if (P.rollT > 0) { P.rollT -= dt; const rs = 9.5 * st.rollMul; A.moveEnt(P, P.rollDx * rs * dt, P.rollDy * rs * dt); if (Math.random() < dt * 40) A.fx.part(P.x + (Math.random() - 0.5) * 0.4, P.y + (Math.random() - 0.5) * 0.4, { z: 2, vz: 0.6 + Math.random() * 0.8, vx: -P.rollDx * 0.8, vy: -P.rollDy * 0.8, life: 0.45, col: Math.random() < 0.5 ? '#a8a29e' : '#d6d3d1', s: 2 + Math.random() * 2 }); }
   else if (wx || wy) {
     const len = Math.hypot(wx, wy); wx /= len; wy /= len;
     A.moveEnt(P, wx * spd * dt, wy * spd * dt, mounted ? 0.45 : 0.28);

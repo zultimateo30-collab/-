@@ -3400,7 +3400,7 @@ function drag(handle, el, onEnd) {
 }
 U.drag = drag;
 // small DOM helper: h('div.card', {onclick}, children)
-U.h = (sel, attrs, ...kids) => { const [tag, ...cls] = sel.split('.'); const el = document.createElement(tag || 'div'); if (cls.length) el.className = cls.join(' '); if (attrs) for (const k in attrs) { if (k.startsWith('on')) el[k] = attrs[k]; else if (k === 'html') el.innerHTML = attrs[k]; else if (k === 'style') el.style.cssText = attrs[k]; else el.setAttribute(k, attrs[k]); } kids.flat().forEach((c) => c != null && el.append(c.nodeType ? c : document.createTextNode(c))); return el; };
+U.h = (sel, attrs, ...kids) => { const [tag, ...cls] = sel.split('.'); const el = document.createElement(tag || 'div'); if (cls.length) el.className = cls.join(' '); if (attrs) for (const k in attrs) { if (k.startsWith('on')) el[k] = attrs[k]; else if (k === 'html') el.innerHTML = attrs[k]; else if (k === 'style') el.style.cssText = attrs[k]; else if (attrs[k] != null && attrs[k] !== false) el.setAttribute(k, attrs[k]); } kids.flat().forEach((c) => c != null && el.append(c.nodeType ? c : document.createTextNode(c))); return el; };
 // ------------------------------------------------------------------ tooltip
 const tipEl = () => $('tooltip');
 U.tip = (el, fn) => { el.addEventListener('mouseenter', (e) => U.showTip(typeof fn === 'function' ? fn() : fn, e)); el.addEventListener('mousemove', (e) => U.posTip(e)); el.addEventListener('mouseleave', U.hideTip); };

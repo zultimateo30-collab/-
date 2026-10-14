@@ -162,7 +162,7 @@ A.drawSprite = (c, img, look, an) => {
     c.drawImage(sheet, fr * cw, 0, cw, sheet.naturalHeight, -Ws / 2, -Hs * (an.moving ? 1 : sq), Ws, Hs * (an.moving ? 1 : sq));
   } else { const idl = !an.moving && look.spr && A.sprImg(look.spr + '_idle');
     if (idl) { const cw = idl.naturalWidth / 4, Hs = H * A.sprMeta(idl, 4).r, Ws = (cw * Hs) / idl.naturalHeight, fr = Math.floor(t * 2.2 + (look.seed || 0)) % 4; c.drawImage(idl, fr * cw, 0, cw, idl.naturalHeight, -Ws / 2, -Hs, Ws, Hs); }
-    else c.drawImage(img, -W / 2, -H * sq, W, H * sq); }
+    else { if (!an.moving && !an.attacking) c.transform(1, 0, Math.sin(t * 1.3 + (look.seed || 0)) * 0.035, 1, 0, 0); c.drawImage(img, -W / 2, -H * sq, W, H * sq); } }
   if (an.attacking && !sheet) { const col = (A.ELC && A.ELC[an.el]) || '#e5e7eb'; c.strokeStyle = col; c.globalAlpha = 0.75 * sw; c.lineWidth = 3; c.shadowColor = col; c.shadowBlur = 8; c.beginPath(); c.arc(10, -28, 22, -1.3, -1.3 + 2.4 * (an.swing || 0)); c.stroke(); c.shadowBlur = 0; c.globalAlpha = 1; }
   c.restore();
 };
@@ -178,7 +178,7 @@ A.drawMonSprite = (c, img, e, t) => {
   if (e.submerged) c.globalAlpha *= 0.35;
   if (e.def && e.def.boss) { c.shadowColor = 'rgba(181,108,255,.55)'; c.shadowBlur = 12; }
   const sh = A.sprImg('m_' + e.kind + '_anim'); let src = img, sx = 0, sw = img.naturalWidth, dw = W, dh = H * sq;
-  if (sh) { const cw = sh.naturalWidth / 4, Hs = H * A.sprMeta(sh, 4).r; const fr = (e.windUp > 0 || e.tele > 0) ? 2 : e.atkT > 0 ? 3 : (e.moving || fly) ? Math.floor(t * (fly ? 8 : 6) + (e.seed || 0) * 5) % 2 : (Math.floor(t * 1.5 + (e.seed || 0) * 5) % 2); src = sh; sx = fr * cw; sw = cw; dh = Hs * (fr < 2 && !e.moving ? sq : 1); dw = (cw * Hs) / sh.naturalHeight; c.translate(atk * 6, 0); }
+  if (sh) { c.scale(-1, 1); const cw = sh.naturalWidth / 4, Hs = H * A.sprMeta(sh, 4).r; const fr = (e.windUp > 0 || e.tele > 0) ? 2 : e.atkT > 0 ? 3 : (e.moving || fly) ? Math.floor(t * (fly ? 8 : 6) + (e.seed || 0) * 5) % 2 : (Math.floor(t * 1.5 + (e.seed || 0) * 5) % 2); src = sh; sx = fr * cw; sw = cw; dh = Hs * (fr < 2 && !e.moving ? sq : 1); dw = (cw * Hs) / sh.naturalHeight; c.translate(-atk * 6, 0); }
   c.drawImage(src, sx, 0, sw, src.naturalHeight, -dw / 2, -dh, dw, dh); c.shadowBlur = 0;
   if (e.windUp > 0 || e.tele > 0) { c.globalAlpha = 0.25 + Math.sin(t * 30) * 0.15; c.globalCompositeOperation = 'lighter'; c.drawImage(src, sx, 0, sw, src.naturalHeight, -dw / 2, -dh, dw, dh); c.globalCompositeOperation = 'source-over'; }
   c.restore();

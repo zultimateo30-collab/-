@@ -93,6 +93,16 @@ function texTiles(out, tex, B) {
     if (hollow) { g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = 2; g.beginPath(); g.moveTo(20, 30); g.lineTo(28, 40); g.lineTo(22, 52); g.lineTo(30, 62); g.stroke(); }
     return c; };
   out[T.WALL] = Array.from({ length: 16 }, (_, k) => wall(k)); out[T.HOLLOW] = Array.from({ length: 16 }, (_, k) => wall(k, 1));
+  // edge overlays: grass spilling onto paths, foam on shorelines. edge e: 0=N(top-right),1=E(right-bottom),2=S(bottom-left),3=W(left-top)
+  const V = [[32, 0], [64, 16], [32, 32], [0, 16]];
+  const band = (e, v, fill, depth) => { const c = mkc(64, 32), g = c.getContext('2d'); g.imageSmoothingEnabled = false; const [a0, a1] = [V[e], V[(e + 1) & 3]], rnd = A.mulberry(e * 13 + v * 7 + 5);
+    g.save(); diamond(g, 0, 0, 64, 32); g.clip(); g.beginPath(); g.moveTo(a0[0], a0[1]); const N = 9;
+    for (let i = N; i >= 0; i--) { const t = i / N, x = a0[0] + (a1[0] - a0[0]) * t, y = a0[1] + (a1[1] - a0[1]) * t, d = (depth[0] + rnd() * depth[1]) * Math.sin(Math.PI * Math.min(1, t * 1.15 + 0.02)) ** 0.4; const k = d / 18; g.lineTo(Math.round(x + (32 - x) * k), Math.round(y + (16 - y) * k)); }
+    g.lineTo(a1[0], a1[1]); g.closePath(); g.clip(); fill(g); g.restore(); return c; };
+  const grassFill = (g) => g.drawImage(out[T.G][5], 0, 0);
+  const foamFill = (g) => { g.fillStyle = 'rgba(220,245,255,0.45)'; g.fillRect(0, 0, 64, 32); };
+  out.edgeGrass = [0, 1, 2, 3].map((e) => [0, 1, 2, 3].map((v) => band(e, v, grassFill, [3, 6])));
+  out.edgeFoam = [0, 1, 2, 3].map((e) => [0, 1, 2, 3].map((v) => band(e, v, foamFill, [1.5, 3])));
 }
 
 // ------------------------------------------------------------------ human sprite (players / npcs / humanoid monsters)
@@ -440,6 +450,12 @@ R.draw = (dt) => {
     if (tt === T.VOID) { if ((m.flag[i] & 1) && bridgesOpen) { ctx.globalAlpha = 0.55 + Math.sin(t * 4 + x) * 0.15; ctx.fillStyle = '#7dd3fc'; diamond(ctx, px - HW, py, 64, 32); ctx.fill(); ctx.globalAlpha = 1; } continue; }
     if ((m.flag[i] & 4) && A.world && !A.world.platformUp(m, x, y)) { ctx.globalAlpha = 0.25; ctx.drawImage(tv(tt, i, x, y), px - HW, py + 10); ctx.globalAlpha = 1; continue; }
     ctx.drawImage(tv(tt, i, x, y), px - HW, py);
+    if (tiles.edgeGrass && (tt === T.PATH || tt === T.WATER || tt === T.FLOOR && m.biome === 'camp')) {
+      const isG = (nx, ny) => { if (nx < 0 || ny < 0 || nx >= m.w || ny >= m.h) return false; const n = m.t[ny * m.w + nx]; return n === T.G || n === T.G2 || (tt === T.WATER && (n === T.PATH || n === T.FLOOR)); };
+      const set = tt === T.WATER ? tiles.edgeFoam : tiles.edgeGrass, vv = (x * 7 + y * 3) & 3;
+      if (isG(x, y - 1)) ctx.drawImage(set[0][vv], px - HW, py); if (isG(x + 1, y)) ctx.drawImage(set[1][vv], px - HW, py);
+      if (isG(x, y + 1)) ctx.drawImage(set[2][vv], px - HW, py); if (isG(x - 1, y)) ctx.drawImage(set[3][vv], px - HW, py);
+    }
     if (tt === T.WATER || tt === T.DEEP) { ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1; const o = Math.sin(t * 2 + x * 0.7 + y * 0.4) * 6; ctx.beginPath(); ctx.moveTo(px - 10 + o, py + 14); ctx.lineTo(px + 4 + o, py + 14); ctx.stroke(); }
     else if (tt === T.BOG) { const ph = (t * 1.5 + A.hash2(x, y, 1) * 6) % 1; ctx.fillStyle = `rgba(255,200,120,${0.5 - ph * 0.5})`; ctx.beginPath(); ctx.arc(px + (A.hash2(x, y, 2) - 0.5) * 30, py + 16 - ph * 6, 2 + ph * 3, 0, 7); ctx.fill(); }
     const fl = m.flag[i];

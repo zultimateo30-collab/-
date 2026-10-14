@@ -86,6 +86,7 @@ U.sendChat = () => {
     case 'w': case 'whisper': A.net.chat(arg.slice(1).join(' '), 'whisper', arg[0]); return U.chatLine('ถึง ' + arg[0], arg.slice(1).join(' '), 'whisper');
     case 'p': return A.net.chat(rest, 'party'); case 'g': return A.net.chat(rest, 'guild');
     case 'duel': return A.net.request('duel', arg[0]); case 'trade': return A.net.request('trade', arg[0]); case 'party': case 'invite': return A.net.request('party', arg[0]);
+    case 'dev': return A.dev && A.dev.toggle();
     case 'gg': A.net.chat('GG! 👏'); return; case 'help': return U.toggleWin('keys');
     case 'name': if (rest) { S().name = rest.slice(0, 16); A.net.sendState(true); U.toast('เปลี่ยนชื่อเป็น ' + A.esc(S().name), 'good'); } return;
   } }
@@ -151,6 +152,7 @@ U.hotkey = (e) => {
   if (c === 'Enter') { $('chatInput').focus(); e.preventDefault(); return; }
   if (c === 'Backquote') return U.hudEdit(!document.body.classList.contains('editing'));
   if (c === 'F1') { e.preventDefault(); return U.toggleWin('keys'); }
+  if (c === 'F10') { e.preventDefault(); return A.dev && A.dev.toggle(); }
   if (G.P.dead) return;
   const n = /^Digit(\d)$/.exec(c) || /^F(\d)$/.exec(c); if (n && +n[1] >= 1 && +n[1] <= 9) { e.preventDefault(); return A.combat.useSlot(+n[1]); }
   switch (c) {

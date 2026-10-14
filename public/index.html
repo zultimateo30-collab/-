@@ -3310,6 +3310,7 @@ U.sendChat = () => {
     case 'w': case 'whisper': A.net.chat(arg.slice(1).join(' '), 'whisper', arg[0]); return U.chatLine('ถึง ' + arg[0], arg.slice(1).join(' '), 'whisper');
     case 'p': return A.net.chat(rest, 'party'); case 'g': return A.net.chat(rest, 'guild');
     case 'duel': return A.net.request('duel', arg[0]); case 'trade': return A.net.request('trade', arg[0]); case 'party': case 'invite': return A.net.request('party', arg[0]);
+    case 'dev': return A.dev && A.dev.toggle();
     case 'gg': A.net.chat('GG! 👏'); return; case 'help': return U.toggleWin('keys');
     case 'name': if (rest) { S().name = rest.slice(0, 16); A.net.sendState(true); U.toast('เปลี่ยนชื่อเป็น ' + A.esc(S().name), 'good'); } return;
   } }
@@ -3375,6 +3376,7 @@ U.hotkey = (e) => {
   if (c === 'Enter') { $('chatInput').focus(); e.preventDefault(); return; }
   if (c === 'Backquote') return U.hudEdit(!document.body.classList.contains('editing'));
   if (c === 'F1') { e.preventDefault(); return U.toggleWin('keys'); }
+  if (c === 'F10') { e.preventDefault(); return A.dev && A.dev.toggle(); }
   if (G.P.dead) return;
   const n = /^Digit(\d)$/.exec(c) || /^F(\d)$/.exec(c); if (n && +n[1] >= 1 && +n[1] <= 9) { e.preventDefault(); return A.combat.useSlot(+n[1]); }
   switch (c) {
@@ -5651,6 +5653,89 @@ U.WINS.builds = { title: 'อาชีพ & สายบิลด์', icon: '�
   }
   b.append(grid);
   const Bd = B.build(); if (Bd) { b.append(h('div.sub', { style: 'margin:10px 0 4px' }, `สกิล Active สาย ${Bd.th}`)); Bd.skills.forEach((x) => b.append(skillRow(x))); }
+} };
+})();
+
+// ---- 19-dev.js
+// DEV — developer panel (F10 or /dev): godmode, resources, warp, spawn, class swap, anim viewer
+(() => {
+const U = A.ui, h = (...a) => U.h(...a), S = () => A.S, G = A.G;
+const D = (A.dev = {});
+D.toggle = () => U.toggleWin('dev');
+
+D.setClass = (k, body) => {
+  const s = S(), old = A.CLASSES[s.cls], c = A.CLASSES[k];
+  if (old) for (const a in old.attrs) s.attrs[a] = Math.max(0, (s.attrs[a] || 0) - old.attrs[a]);
+  for (const a in c.attrs) s.attrs[a] = (s.attrs[a] || 0) + c.attrs[a];
+  s.cls = k; s.build = null; if (body) s.cosmetics.look.body = body;
+  s.hotbar = s.hotbar.map((id) => (id && A.CSKILLS && A.CSKILLS[id] ? null : id));
+  let w = s.inv.find((x) => x.id === c.weapon); if (!w && !(s.equip.weapon && s.equip.weapon.id === c.weapon)) w = A.items.add(c.weapon, 1, { silent: true });
+  if (w) A.items.equip(w);
+  if (A.builds) A.builds.autoSlot();
+  A.invalidate(); A.newPlayerRuntime(); U.renderHotbar && U.renderHotbar(); A.net && A.net.sendState && A.net.sendState(true); A.save();
+  U.toast(`${c.icon} เปลี่ยนเป็น ${c.th} (${s.cosmetics.look.body === 'f' ? 'หญิง' : 'ชาย'})`, 'good');
+};
+
+const spawn = (k) => {
+  const P = G.P, m = A.MONS[k], lv = Math.max(m.lv || 1, S().level);
+  const e = A.combat.spawnMon(k, lv, P.x + 4 * (P.face || 1), P.y + 1, { noElite: 1 });
+  if (e) { e.alert = true; U.toast('เสก ' + m.th + ' Lv ' + lv, 'good'); }
+};
+
+// animation viewer: draws every class sprite looping walk → wind-up → strike
+const viewer = () => {
+  const cv = h('canvas', { width: 720, height: 170, style: 'width:100%;background:#151726;border-radius:8px' });
+  const g = cv.getContext('2d'); let t = 0, last = performance.now();
+  const keys = Object.keys(A.CLASSES);
+  const loop = (now) => {
+    if (!cv.isConnected) return; requestAnimationFrame(loop);
+    t += (now - last) / 1000; last = now; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 720, 170);
+    const ph = t % 3, atk = ph > 2, swing = atk ? (ph - 2) : 0;
+    ['m', 'f'].forEach((b, row) => keys.forEach((k, i) => {
+      const c = A.CLASSES[k];
+      g.setTransform(1.3, 0, 0, 1.3, 60 + i * 120, 72 + row * 82);
+      A.drawHuman(g, { spr: k + '_' + b, body: b, outfit: c.outfit, trim: c.trim, hs: c.hs }, { face: 1, walk: t * 6, moving: !atk, attacking: atk, swing, weapon: c.wcls, el: A.WCLASS[c.wcls].el });
+    }));
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#94a3b8'; g.font = '11px sans-serif'; g.fillText(atk ? 'โจมตี' : 'เดิน', 8, 14);
+  };
+  requestAnimationFrame(loop); return cv;
+};
+
+U.WINS.dev = { title: 'แผงผู้พัฒนา', icon: '🛠️', w: 760, render(b) {
+  const s = S(), sec = (t) => b.append(h('div.sub', { style: 'margin:10px 0 4px;font-weight:bold' }, t));
+  const row = () => { const r = h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' }); b.append(r); return r; };
+  const btn = (r, label, fn, cls = '') => r.append(h('button.btn.sm' + cls, { onclick: () => { fn(); U.refresh('dev'); } }, label));
+
+  sec('ตัวละคร'); let r = row();
+  btn(r, s.flags.godmode ? '🛡️ อมตะ: เปิด' : '🛡️ อมตะ: ปิด', () => { s.flags.godmode = !s.flags.godmode; }, s.flags.godmode ? '.gold' : '');
+  btn(r, '❤️ เติมเลือด/พลัง', () => { const P = G.P; P.hp = P.maxHp; P.st = 100; P.arc = 100; P.dead = false; });
+  btn(r, '⏱️ รีเซ็ตคูลดาวน์', () => { const cd = A.combat.cds; for (const k in cd) cd[k] = 0; });
+  btn(r, '⬆️ +1 เลเวล', () => A.player.gainExp(A.reqExp(s.level) - s.exp + 1));
+  btn(r, '⏫ +10 เลเวล', () => { for (let i = 0; i < 10; i++) A.player.gainExp(A.reqExp(s.level) - s.exp + 1); });
+  r = row();
+  btn(r, '🪙 +100,000 ทอง', () => A.addGold(100000, 'dev'));
+  btn(r, '💎 +1,000 เพชร', () => { s.gems += 1000; A.emit('gold'); });
+  btn(r, '⚡ เติมพลังงาน', () => { s.energy = 999; A.emit('gold'); });
+  btn(r, '✨ วัสดุตีบวก ×50', () => ['mat_shard', 'mat_crystal', 'mat_core'].forEach((m) => A.items.add(m, 50, { silent: true })));
+
+  sec('เปลี่ยนอาชีพ / เพศ (ทันที ไม่ต้องเริ่มใหม่)'); r = row();
+  for (const k in A.CLASSES) ['m', 'f'].forEach((bd) => { const c = A.CLASSES[k], on = s.cls === k && s.cosmetics.look.body === bd; btn(r, `${c.icon} ${c.th} ${bd === 'm' ? '♂' : '♀'}`, () => D.setClass(k, bd), on ? '.gold' : ''); });
+
+  sec('วาร์ป (ฟรี ข้ามข้อจำกัด)'); r = row();
+  for (const id in A.MAPS) btn(r, A.MAPS[id].th, () => { U.closeWin('dev'); A.game.travel(id, null, true); });
+
+  sec('เสกมอนสเตอร์ข้างตัว'); r = row();
+  const ks = Object.keys(A.MONS);
+  const sel = h('select', { style: 'flex:1;min-width:220px' }, ...ks.map((k) => h('option', { value: k }, `${A.MONS[k].boss ? '👑 ' : ''}${A.MONS[k].th} (Lv ${A.MONS[k].lv || '?'})`)));
+  r.append(sel); btn(r, 'เสก 1', () => spawn(sel.value), '.gold'); btn(r, 'เสก 5', () => { for (let i = 0; i < 5; i++) spawn(sel.value); });
+  btn(r, '💀 ฆ่าทุกตัวรอบๆ', () => G.ents.forEach((e) => { if (!e.dead && A.MONS[e.kind] && Math.hypot(e.x - G.P.x, e.y - G.P.y) < 15) A.combat.kill(e); }));
+
+  sec('ภาพเคลื่อนไหว 12 ชุด (เดิน → โจมตี)'); b.append(viewer());
+
+  sec('เซฟ'); r = row();
+  btn(r, '💾 บันทึกตอนนี้', () => { A.save(); U.toast('บันทึกแล้ว', 'good'); });
+  r.append(h('button.btn.sm', { onclick: () => { if (r.dataset.c) A.resetSave(); else { r.dataset.c = 1; U.toast('กดอีกครั้งเพื่อยืนยันลบเซฟ', 'bad'); } } }, '🗑️ ลบเซฟเริ่มใหม่'));
+  b.append(h('div.sub', { style: 'margin-top:8px' }, 'เปิด/ปิดแผงนี้: กด F10 หรือพิมพ์ /dev ในช่องแชท'));
 } };
 })();
 

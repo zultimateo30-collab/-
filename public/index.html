@@ -74,6 +74,7 @@
   #minimapWin .map-grid-btns.collapsed { display: none !important; }
 
   /* ---- Toast: เลื่อนลงจากด้านบนแล้วจางหาย ---- */
+  #modalContent { position: relative; }
   #topBanner { transition: opacity .25s, transform .3s cubic-bezier(.2,.9,.3,1.2) !important; transform: translate(-50%, -18px) !important; }
   #topBanner.show { transform: translate(-50%, 0) !important; }
 
@@ -3485,7 +3486,7 @@ function performBasicAttack(m) {
 
   let dmg = Math.max(1, Math.floor(st.atk * (0.92 + Math.random() * 0.16) * (DEF_K / ((isCrit ? 0 : m.def) + DEF_K))));
   if (isCrit) {
-    dmg = Math.floor(dmg * 1.5);
+    dmg = Math.floor(dmg * ((st.critDmg || 150) / 100)); // Crit DMG ฐาน 150% + ออปชันย่อย
     playSfx('crit');
   } else {
     playSfx('hit');
@@ -3545,8 +3546,8 @@ function applyDamageToMonster(m, dmg, isCrit = false, skillName = null, suppress
     spawnFloatingText(
       isCrit ? `💥 ${dmg}` : `${dmg}`,
       m.x, m.y,
-      isCrit ? '#ef4444' : skillName ? '#fde047' : '#ffffff',
-      isCrit ? 17 : 14,
+      isCrit ? '#facc15' : skillName ? '#fde047' : '#ffffff',
+      isCrit ? 21 : 14,
       isCrit
     );
   }
@@ -7786,12 +7787,9 @@ function drawGame(time) {
     const yPos = scr.y - 32 - ft.z;
 
     if (ft.isCrit) {
-      ctx.fillStyle = '#991b1b';
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(scr.x - 52, yPos - 16, 104, 22, 4);
-      ctx.fill(); ctx.stroke();
+      // Critical: ทองใหญ่ 1.5 เท่า + เด้ง (Bounce)
+      const k = ft.life < 0.22 ? 1 + 0.6 * Math.sin((ft.life / 0.22) * Math.PI) : 1;
+      ctx.translate(scr.x, yPos); ctx.scale(k, k); ctx.translate(-scr.x, -yPos);
     }
 
     ctx.lineWidth = 3;
@@ -8003,12 +8001,1698 @@ function initDraggableWindows() {
 
 initDraggableWindows();
 
+loadGameProgress(); // โหลดเซฟของผู้เล่นตอนเปิดเกม (เดิมไม่ได้โหลดอัตโนมัติ)
 changeMap('prontera');
 updateAllUI();
 addChatLog('🌟 <b>อัปเกรดใหญ่!</b> เพิ่มโมเดลตัวละคร 2.5D (ทรงผม, ชุด High Class, ผ้าคลุม, อาวุธแกว่งในมือ, หมวกบอส), โมเดล NPC, มอนสเตอร์, 6 แผนที่ และเอฟเฟกต์สกิลใหญ่เต็มรูปแบบ!', '#fde047');
 addChatLog('💡 กดปุ่ม <b>👼 เปลี่ยนอาชีพ</b>, <b>🗡️ คลังอาวุธ</b> หรือเลือกวาร์ปไปยัง <b>6 แผนที่</b> ที่มุมขวาบนได้เลย!', '#93c5fd');
 requestAnimationFrame(mainLoop);
 </script>
+<!--AST-EXPANSION-START-->
+<script>
+// ============================================================================
+// ASTERFALL EXPANSION — PART 1: SYSTEMS (ตามคู่มือระบบและเศรษฐศาสตร์เกม) + UI
+// โหลดหลังสคริปต์หลัก ใช้ตัวแปร/ฟังก์ชัน global ของเกมเดิม
+// ============================================================================
+(function () {
+  'use strict';
+  const AST = (window.AST = window.AST || {});
+
+  // ---------------------------------------------------------------- utils
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = (n) => Math.floor(n).toLocaleString();
+  const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const todayKey = () => new Date().toISOString().slice(0, 10);
+  AST.esc = esc; AST.fmt = fmt; AST.rand = rand; AST.todayKey = todayKey;
+
+  // ---- สถานะเสริม (เควส ธง รายวัน) เก็บแยกคีย์ ----
+  const EXP_KEY = 'ASTERFALL_EXP_V1';
+  let S = {};
+  try { S = JSON.parse(localStorage.getItem(EXP_KEY) || '{}') || {}; } catch (e) { S = {}; }
+  AST.S = S;
+  AST.saveExp = function () { try { localStorage.setItem(EXP_KEY, JSON.stringify(S)); } catch (e) {} };
+  const _origSave = window.saveGameProgress;
+  if (typeof _origSave === 'function') {
+    window.saveGameProgress = function () { const r = _origSave.apply(this, arguments); AST.saveExp(); return r; };
+  }
+  setInterval(AST.saveExp, 15000);
+
+  // ---- เสียงสังเคราะห์เล็ก ๆ (ใช้หลังผู้เล่นคลิกแล้วเท่านั้น) ----
+  let actx = null;
+  function audio() { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; } return actx; }
+  AST.tone = function (freq, dur = 0.25, type = 'sine', vol = 0.08, delay = 0, slideTo = null) {
+    const a = audio(); if (!a) return;
+    try {
+      const t0 = a.currentTime + delay;
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t0);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+    } catch (e) {}
+  };
+  AST.chord = (freqs, dur = 0.9, type = 'triangle', vol = 0.06) => freqs.forEach((f, i) => AST.tone(f, dur, type, vol, i * 0.02));
+  AST.clang = () => { AST.tone(880, 0.18, 'square', 0.05); AST.tone(1320, 0.25, 'triangle', 0.05, 0.005); AST.tone(220, 0.12, 'sawtooth', 0.04); };
+  AST.crack = () => { AST.tone(1800, 0.08, 'sawtooth', 0.06, 0, 300); AST.tone(140, 0.4, 'square', 0.05, 0.05, 60); };
+
+  // ---------------------------------------------------------------- items
+  const NEW_ITEMS = {
+    matResonite: { name: 'Resonite Shard (เรโซไนต์)', icon: '🔹', type: 'etc', price: 200, desc: 'ตะกอนไอเคอร์ความถี่ต่ำ วัสดุตีบวก +1 ถึง +3 (ระดับ Iron)' },
+    matResonCrystal: { name: 'Pure Reson-Crystal', icon: '🔷', type: 'etc', price: 900, desc: 'ผลึกฟอสซิลมหาเทพเอเวียม วัสดุตีบวก +4 ถึง +6 (ระดับ Mithril)' },
+    matSingingCore: { name: 'Singing Core of the Primordial', icon: '🎵', type: 'etc', price: 4000, desc: 'แกนหัวใจที่ยังส่งเสียงโน้ตสมบูรณ์ วัสดุตีบวก +7 ถึง +10 (ระดับ Adamant)' },
+    protectScroll: { name: 'Protection Scroll', icon: '📜', type: 'etc', price: 15000, desc: 'กันอุปกรณ์แตกเมื่อตีบวก +9/+10 ล้มเหลว (แต่ระดับจะกลับเป็น +0)' },
+    astralDust: { name: 'Astral Dust', icon: '✨', type: 'etc', price: 600, desc: 'ผงดาราจากการย่อยอุปกรณ์ Epic/Legendary ใช้รีโรลออปชันย่อย' },
+    dustCreation: { name: 'Dust of Creation', icon: '🌫️', type: 'etc', price: 2000, desc: 'เศษที่เหลือเมื่ออุปกรณ์แตกจากการตีบวก' }
+  };
+  Object.keys(NEW_ITEMS).forEach((k) => { ITEMS_DB[k] = Object.assign({ id: k }, NEW_ITEMS[k]); });
+
+  // ---------------------------------------------------------------- refine table (Seed Data)
+  // ข้อขัดแย้งในเอกสาร: ตาราง +10 = 1,000,000 แต่ Seed Data = 100,000 → ใช้ค่าตาราง (เรียงขึ้นต่อเนื่อง)
+  const REFINE_TIERS = [
+    null,
+    { rate: 1.00, fail: 'NONE', gold: 1000, mat: 'matResonite', qty: 1 },
+    { rate: 1.00, fail: 'NONE', gold: 2500, mat: 'matResonite', qty: 2 },
+    { rate: 1.00, fail: 'NONE', gold: 5000, mat: 'matResonite', qty: 4 },
+    { rate: 0.80, fail: 'NONE', gold: 12000, mat: 'matResonCrystal', qty: 2 },
+    { rate: 0.65, fail: 'NONE', gold: 25000, mat: 'matResonCrystal', qty: 4 },
+    { rate: 0.50, fail: 'DOWNGRADE_1', gold: 50000, mat: 'matResonCrystal', qty: 8 },
+    { rate: 0.35, fail: 'DOWNGRADE_1', gold: 100000, mat: 'matSingingCore', qty: 2 },
+    { rate: 0.20, fail: 'DOWNGRADE_1', gold: 220000, mat: 'matSingingCore', qty: 4 },
+    { rate: 0.10, fail: 'DESTROY', gold: 450000, mat: 'matSingingCore', qty: 8 },
+    { rate: 0.04, fail: 'DESTROY', gold: 1000000, mat: 'matSingingCore', qty: 16 }
+  ];
+  AST.REFINE_TIERS = REFINE_TIERS;
+  const FAIL_TEXT = { NONE: 'ล้มเหลว: คงระดับเดิม', DOWNGRADE_1: 'ล้มเหลว: ลด 1 ขั้น', DESTROY: 'ล้มเหลว: อุปกรณ์แตก!' };
+  const MAT_SHOP = { matResonite: 800, matResonCrystal: 3500, matSingingCore: 15000, protectScroll: 60000 };
+
+  const invCount = (id) => { const e = player.inventory.find((i) => i.id === id); return e ? e.count : 0; };
+  const invTake = (id, n) => { const e = player.inventory.find((i) => i.id === id); if (!e || e.count < n) return false; e.count -= n; return true; };
+  AST.invCount = invCount; AST.invTake = invTake;
+
+  // ---------------------------------------------------------------- rarity & sub-stats
+  const STAT_POOL = [
+    { id: 'FLAT_HP', w: 120, pct: false, cat: 'FILLER', label: 'HP' },
+    { id: 'FLAT_DEF', w: 120, pct: false, cat: 'FILLER', label: 'DEF' },
+    { id: 'FLAT_ATK', w: 120, pct: false, cat: 'FILLER', label: 'ATK' },
+    { id: 'PERCENT_HP', w: 95, pct: true, cat: 'MID', label: 'HP%' },
+    { id: 'PERCENT_DEF', w: 95, pct: true, cat: 'MID', label: 'DEF%' },
+    { id: 'PERCENT_ATK', w: 95, pct: true, cat: 'MID', label: 'ATK%' },
+    { id: 'EFFECT_HIT', w: 80, pct: true, cat: 'MID', label: 'Effect Hit%' },
+    { id: 'EFFECT_RES', w: 80, pct: true, cat: 'MID', label: 'Effect RES%' },
+    { id: 'CRIT_RATE', w: 60, pct: true, cat: 'CHASE', label: 'Crit Rate%' },
+    { id: 'CRIT_DMG', w: 60, pct: true, cat: 'CHASE', label: 'Crit DMG%' },
+    { id: 'SPEED', w: 45, pct: false, cat: 'HYPER_CHASE', label: 'Speed' }
+  ];
+  const ROLL_TIERS = {
+    FLAT_HP: [140, 160, 180, 200], FLAT_DEF: [14, 16, 18, 20], FLAT_ATK: [18, 20, 23, 25],
+    PERCENT_HP: [3.5, 4.0, 4.5, 5.0], PERCENT_DEF: [4.2, 4.8, 5.4, 6.0], PERCENT_ATK: [3.5, 4.0, 4.5, 5.0],
+    EFFECT_HIT: [2.8, 3.2, 3.6, 4.0], EFFECT_RES: [2.8, 3.2, 3.6, 4.0],
+    CRIT_RATE: [2.1, 2.4, 2.7, 3.0], CRIT_DMG: [4.2, 4.8, 5.4, 6.0], SPEED: [2, 3, 4, 5]
+  };
+  const STAT_BY_ID = Object.fromEntries(STAT_POOL.map((s) => [s.id, s]));
+  const RARITY = {
+    MAGIC: { label: 'Magic', color: '#38bdf8', start: 2, max: 3 },
+    EPIC: { label: 'Epic', color: '#c084fc', start: 3, max: 4 },
+    LEGENDARY: { label: 'Legendary', color: '#fb923c', start: 4, max: 4 }
+  };
+  AST.RARITY = RARITY; AST.STAT_BY_ID = STAT_BY_ID;
+  const MAIN_STAT_OF = (base) => (!base ? null : base.slot === 'weapon' ? 'FLAT_ATK' : (base.slot === 'armor' || base.slot === 'head') ? 'FLAT_DEF' : null);
+
+  function deriveRarity(base) {
+    if (!base) return 'MAGIC';
+    const power = (base.atk || 0) + (base.matk || 0) + (base.def || 0) * 6 + (base.price || 0) / 400;
+    if (base.legendary || power >= 200 || (base.slots || 0) >= 2 && power >= 150) return 'LEGENDARY';
+    if (power >= 90 || (base.slots || 0) >= 2) return 'EPIC';
+    return 'MAGIC';
+  }
+  function weightedPick(exclude) {
+    const pool = STAT_POOL.filter((s) => !exclude.includes(s.id));
+    const total = pool.reduce((a, s) => a + s.w, 0);
+    let r = Math.random() * total;
+    for (const s of pool) { r -= s.w; if (r <= 0) return s.id; }
+    return pool[pool.length - 1].id;
+  }
+  const rollTier = () => Math.floor(Math.random() * 4);
+  function newSub(exclude) { const id = weightedPick(exclude); const t = rollTier(); return { id, v: ROLL_TIERS[id][t], t }; }
+
+  function ensureEq(eq) {
+    if (!eq || typeof eq !== 'object') return eq;
+    const base = ITEMS_DB[eq.id];
+    if (!eq.rarity) eq.rarity = base && base.rarity ? base.rarity : deriveRarity(base);
+    if (!Array.isArray(eq.subs)) {
+      eq.subs = [];
+      const main = MAIN_STAT_OF(base);
+      const n = RARITY[eq.rarity].start;
+      for (let i = 0; i < n; i++) eq.subs.push(newSub([main, ...eq.subs.map((s) => s.id)].filter(Boolean)));
+      eq.procMax = 0;
+      applyProcs(eq, true);
+    }
+    if (eq.rerolls == null) eq.rerolls = 0;
+    return eq;
+  }
+  AST.ensureEq = ensureEq;
+
+  // Enhancement procs ที่ +3 / +6 / +9 (เอกสารระบุ +12 ด้วยแต่ระบบนี้ตันที่ +10)
+  function applyProcs(eq, silent) {
+    const base = ITEMS_DB[eq.id];
+    const main = MAIN_STAT_OF(base);
+    const msgs = [];
+    for (const cp of [3, 6, 9]) {
+      if ((eq.refine || 0) >= cp && (eq.procMax || 0) < cp) {
+        eq.procMax = cp;
+        if (eq.subs.length < 4) {
+          const s = newSub([main, ...eq.subs.map((x) => x.id)].filter(Boolean));
+          eq.subs.push(s);
+          msgs.push(`เพิ่มออปชันใหม่ ${STAT_BY_ID[s.id].label} +${s.v}`);
+        } else {
+          const s = eq.subs[Math.floor(Math.random() * eq.subs.length)];
+          const add = ROLL_TIERS[s.id][rollTier()];
+          s.v = Math.round((s.v + add) * 10) / 10;
+          s.procs = (s.procs || 0) + 1;
+          msgs.push(`เสริม ${STAT_BY_ID[s.id].label} +${add} (รวม ${s.v})`);
+        }
+      }
+    }
+    if (!silent && msgs.length) {
+      addChatLog(`✨ <b>[Enhancement Proc]</b> ${esc(getEquipDisplayName(eq))}: ${msgs.map(esc).join(', ')}`, '#c084fc');
+      spawnFloatingText('✨ Sub-stat Proc!', player.x, player.y - 0.6, '#c084fc', 15, true);
+    }
+  }
+  AST.applyProcs = applyProcs;
+
+  AST.subsHtml = function (eq, compact) {
+    ensureEq(eq);
+    const r = RARITY[eq.rarity];
+    const list = eq.subs.map((s) => {
+      const st = STAT_BY_ID[s.id];
+      const val = st.pct ? `${s.v}%` : `${s.v}`;
+      return `<span style="color:${st.cat === 'CHASE' || st.cat === 'HYPER_CHASE' ? '#fbbf24' : '#cbd5e1'}">${esc(st.label.replace('%', ''))} +${val}${s.procs ? ' ⬆'.repeat(Math.min(3, s.procs)) : ''}</span>`;
+    }).join(compact ? ' · ' : '<br>');
+    return `<div style="font-size:9.5px;line-height:1.45;margin-top:2px"><b style="color:${r.color}">[${r.label}]</b> ${list}</div>`;
+  };
+
+  // ---- คำนวณค่าพลังรวมออปชันย่อย + คริติคอล (ห่อ getComputedStats) ----
+  const _origStats = window.getComputedStats;
+  window.getComputedStats = function () {
+    const st = _origStats.apply(this, arguments);
+    const sum = {};
+    for (const k of ['weapon', 'armor', 'head', 'acc']) {
+      const eq = player.equipment[k];
+      if (!eq) continue;
+      ensureEq(eq);
+      eq.subs.forEach((s) => { sum[s.id] = (sum[s.id] || 0) + s.v; });
+    }
+    const flatHp = sum.FLAT_HP || 0, pHp = (sum.PERCENT_HP || 0) / 100;
+    const newMax = Math.floor((player.maxHp + flatHp) * (1 + pHp));
+    player.maxHp = newMax;
+    if (player.hp > newMax) player.hp = newMax;
+    st.atk = Math.floor((st.atk + (sum.FLAT_ATK || 0)) * (1 + (sum.PERCENT_ATK || 0) / 100));
+    st.def = Math.floor((st.def + (sum.FLAT_DEF || 0)) * (1 + (sum.PERCENT_DEF || 0) / 100));
+    st.hit = Math.floor(st.hit * (1 + (sum.EFFECT_HIT || 0) / 100));
+    st.flee = Math.floor(st.flee * (1 + (sum.EFFECT_RES || 0) / 200));
+    st.effectRes = sum.EFFECT_RES || 0;
+    // คริ: Hard cap 100%, Crit DMG ฐาน 150% (soft cap 300%)
+    st.crit = Math.min(100, st.crit + (sum.CRIT_RATE || 0));
+    let cd = 150 + (sum.CRIT_DMG || 0);
+    if (cd > 300) cd = 300 + (cd - 300) * 0.5;
+    st.critDmg = cd;
+    st.aspd = Math.min(195, st.aspd + Math.floor((sum.SPEED || 0) / 2));
+    st.speed = sum.SPEED || 0;
+    st.subSum = sum;
+    if (AST.statHooks) AST.statHooks.forEach((fn) => { try { fn(st); } catch (e) {} });
+    return st;
+  };
+
+  // ---------------------------------------------------------------- starter materials (ครั้งแรก)
+  if (!S.starterGranted) {
+    S.starterGranted = true;
+    setTimeout(() => {
+      addItemToInventory('matResonite', 30); addItemToInventory('matResonCrystal', 16);
+      addItemToInventory('matSingingCore', 6); addItemToInventory('protectScroll', 1); addItemToInventory('astralDust', 6);
+      addChatLog('🎁 <b>[ASTERFALL]</b> ได้รับชุดเริ่มต้น: 🔹 Resonite x30, 🔷 Reson-Crystal x16, 🎵 Singing Core x6, 📜 Protection Scroll x1, ✨ Astral Dust x6', '#fde68a');
+      AST.saveExp();
+    }, 1500);
+  }
+
+  // ดรอปวัสดุจากมอนสเตอร์ตามเลเวล
+  const _origDefeated = window.onMonsterDefeated;
+  window.onMonsterDefeated = function (m) {
+    try {
+      const lv = m.level || 1;
+      if (lv < 30 ? Math.random() < 0.35 : Math.random() < 0.2) dropMat('matResonite', m);
+      if (lv >= 25 && Math.random() < (lv >= 60 ? 0.3 : 0.18)) dropMat('matResonCrystal', m);
+      if (lv >= 55 && Math.random() < (m.mvp ? 1 : 0.12)) dropMat('matSingingCore', m);
+      if (m.mvp && Math.random() < 0.5) dropMat('astralDust', m);
+      if (AST.killHooks) AST.killHooks.forEach((fn) => { try { fn(m); } catch (e) {} });
+    } catch (e) {}
+    return _origDefeated.apply(this, arguments);
+  };
+  function dropMat(id, m) {
+    addItemToInventory(id, 1);
+    spawnFloatingText(`${ITEMS_DB[id].icon} ${ITEMS_DB[id].name}`, m.x, m.y - 0.5, '#93c5fd', 11);
+  }
+
+  // ---------------------------------------------------------------- REFINE (แทนที่ของเดิม)
+  let forging = false;
+  window.openRefineModal = function () {
+    const disc = S.mineGuardian ? 0.7 : 1;
+    const slots = ['weapon', 'armor', 'head', 'acc'];
+    const rows = slots.map((slot) => {
+      const eq = player.equipment[slot];
+      if (!eq) return '';
+      ensureEq(eq);
+      const base = ITEMS_DB[eq.id];
+      const cur = eq.refine || 0;
+      if (cur >= 10) {
+        return `<div class="ast-row"><div class="ast-left"><span class="ast-ic">${base.icon}</span><div><b>${esc(getEquipDisplayName(eq))}</b><div class="ast-sub">ระดับสูงสุด +10 แล้ว</div>${AST.subsHtml(eq, true)}</div></div></div>`;
+      }
+      const t = REFINE_TIERS[cur + 1];
+      const mat = ITEMS_DB[t.mat];
+      const have = invCount(t.mat);
+      const okMat = have >= t.qty, okGold = player.zeny >= t.gold;
+      const canProtect = t.fail === 'DESTROY';
+      const mult = AST.refineMultOf(cur + 1) / AST.refineMultOf(cur);
+      return `
+        <div class="ast-row">
+          <div class="ast-left"><span class="ast-ic">${base.icon}</span>
+            <div>
+              <b>${esc(getEquipDisplayName(eq))}</b> <span class="ast-sub">→ +${cur + 1} (ค่าพลังพื้นฐาน ×${AST.refineMultOf(cur + 1).toFixed(2)}, เพิ่ม ${(mult * 100 - 100).toFixed(0)}%)</span>
+              <div class="ast-sub">โอกาสสำเร็จ <b style="color:${t.rate >= 0.8 ? '#4ade80' : t.rate >= 0.35 ? '#facc15' : '#f87171'}">${Math.round(t.rate * 100)}%</b> · <span style="color:${t.fail === 'DESTROY' ? '#f87171' : '#94a3b8'}">${FAIL_TEXT[t.fail]}</span></div>
+              <div class="ast-sub">ใช้ <b style="color:${okGold ? '#fde68a' : '#f87171'}">${fmt(t.gold)} Z</b> + ${mat.icon} ${esc(mat.name)} <b style="color:${okMat ? '#93c5fd' : '#f87171'}">x${t.qty}</b> (มี ${have})</div>
+              ${canProtect ? `<label class="ast-sub" style="display:flex;gap:4px;align-items:center;margin-top:2px"><input type="checkbox" id="astProt_${slot}" ${invCount('protectScroll') ? '' : 'disabled'}> ใช้ 📜 Protection Scroll (มี ${invCount('protectScroll')}) — กันแตก แต่ล้มเหลวจะกลับเป็น +0</label>` : ''}
+              ${AST.subsHtml(eq, true)}
+            </div>
+          </div>
+          <button class="ro-btn primary" ${okMat && okGold ? '' : 'disabled'} onclick="AST.refine('${slot}')">🔨 ตีบวก +${cur + 1}</button>
+        </div>`;
+    }).join('');
+    const shop = Object.keys(MAT_SHOP).map((id) => {
+      const price = Math.floor(MAT_SHOP[id] * disc);
+      return `<button class="ro-btn" onclick="AST.buyMat('${id}')" title="${esc(ITEMS_DB[id].desc)}">${ITEMS_DB[id].icon} ${esc(ITEMS_DB[id].name.split(' (')[0])} ${fmt(price)} Z</button>`;
+    }).join('');
+    openModal('🔨 เตาหลอมเทียบความถี่ (Acoustic Realignment +1 ถึง +10)', `
+      <div class="ast-panel">
+        <div class="ast-sub" style="margin-bottom:6px">เงิน: <b style="color:#fde68a">${fmt(player.zeny)} Z</b> · 🔹 ${invCount('matResonite')} · 🔷 ${invCount('matResonCrystal')} · 🎵 ${invCount('matSingingCore')} · 📜 ${invCount('protectScroll')}
+        ${S.mineGuardian ? ' · <b style="color:#4ade80">ส่วนลดผู้พิทักษ์แห่งเหมือง -30%</b>' : ''}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">${shop}</div>
+        <div id="astForgeStage" style="position:relative">${rows}</div>
+        <div class="ast-sub" style="margin-top:6px">💡 ตีบวกถึง +3 / +6 / +9 จะสุ่มเพิ่มหรือเสริมออปชันย่อย (Enhancement Proc)</div>
+      </div>`);
+  };
+  AST.refineMultOf = (lv) => (typeof refineMult === 'function' ? refineMult(lv) : 1 + lv * 0.1);
+
+  AST.buyMat = function (id) {
+    const price = Math.floor(MAT_SHOP[id] * (S.mineGuardian ? 0.7 : 1));
+    if (player.zeny < price) { showBanner('⚠️ Zeny ไม่พอ'); return; }
+    player.zeny -= price;
+    addItemToInventory(id, 1);
+    AST.economy.sink('refine-shop', price);
+    playSfx('drop');
+    window.openRefineModal();
+  };
+
+  window.refineEquipment = function (slot) { AST.refine(slot); };
+
+  AST.refine = function (slot) {
+    if (forging) return;
+    const eq = player.equipment[slot];
+    if (!eq || (eq.refine || 0) >= 10) return;
+    ensureEq(eq);
+    const cur = eq.refine || 0;
+    const t = REFINE_TIERS[cur + 1];
+    if (player.zeny < t.gold || invCount(t.mat) < t.qty) { showBanner('⚠️ วัสดุหรือ Zeny ไม่พอ'); return; }
+    const protEl = $('astProt_' + slot);
+    const useProt = !!(protEl && protEl.checked && invCount('protectScroll') > 0);
+    player.zeny -= t.gold;
+    invTake(t.mat, t.qty);
+    AST.economy.sink('refine', t.gold);
+    if (useProt) invTake('protectScroll', 1);
+    const success = Math.random() < t.rate;
+    let outcome;
+    if (success) {
+      eq.refine = cur + 1;
+      outcome = { ok: true, text: `+${eq.refine}` };
+      applyProcs(eq, false);
+    } else if (t.fail === 'NONE') {
+      outcome = { ok: false, text: 'คงระดับเดิม' };
+    } else if (t.fail === 'DOWNGRADE_1') {
+      eq.refine = Math.max(0, cur - 1);
+      outcome = { ok: false, text: `ลดเหลือ +${eq.refine}` };
+    } else if (useProt) {
+      eq.refine = 0;
+      outcome = { ok: false, text: 'Protection Scroll ทำงาน! กลับเป็น +0' };
+    } else {
+      // แตก: คืน Dust of Creation + วัสดุ 15%
+      const back = Math.max(1, Math.floor(t.qty * 0.15));
+      player.equipment[slot] = null;
+      addItemToInventory('dustCreation', 1);
+      addItemToInventory(t.mat, back);
+      outcome = { ok: false, broke: true, text: `อุปกรณ์แตก! คืน 🌫️ x1 + ${ITEMS_DB[t.mat].icon} x${back}` };
+    }
+    playForge(outcome, () => {
+      addChatLog(`🔨 <b>[Refine]</b> ${outcome.ok ? 'สำเร็จ' : 'ล้มเหลว'} — ${esc(outcome.text)}`, outcome.ok ? '#4ade80' : '#f87171');
+      saveGameProgress();
+      updateAllUI();
+      window.openRefineModal();
+    });
+  };
+
+  // ---- Forge juice: ชาร์จ → ค้อน 3 จังหวะ → Hit-stop → ผล ----
+  function playForge(outcome, done) {
+    forging = true;
+    const stage = $('modalContent');
+    const ov = document.createElement('div');
+    ov.className = 'ast-forge';
+    ov.innerHTML = `<div class="ast-forge-core"></div><div class="ast-forge-ham">🔨</div><div class="ast-forge-txt"></div>`;
+    (stage || document.body).appendChild(ov);
+    const core = ov.querySelector('.ast-forge-core'), ham = ov.querySelector('.ast-forge-ham'), txt = ov.querySelector('.ast-forge-txt');
+    AST.tone(180, 0.9, 'sawtooth', 0.035, 0, 720);
+    ov.classList.add('charging');
+    const hit = (i) => setTimeout(() => {
+      ham.classList.remove('swing'); void ham.offsetWidth; ham.classList.add('swing');
+      AST.clang(); core.style.transform = `scale(${1 + i * 0.18})`;
+      if (typeof triggerScreenShake === 'function') triggerScreenShake(3 + i * 2, 0.08);
+    }, 650 + i * 260);
+    [0, 1, 2].forEach(hit);
+    setTimeout(() => { ov.classList.add('hitstop'); }, 1450); // หน่วง 0.2 วิ แสงขาว
+    setTimeout(() => {
+      ov.classList.remove('charging', 'hitstop');
+      if (outcome.ok) {
+        ov.classList.add('success');
+        txt.textContent = outcome.text;
+        AST.chord([523.25, 659.25, 783.99, 1046.5], 1.1);
+        playSfx('levelup');
+      } else {
+        ov.classList.add('fail');
+        txt.textContent = outcome.text;
+        AST.crack();
+        if (typeof triggerScreenShake === 'function') triggerScreenShake(outcome.broke ? 14 : 8, 0.25);
+      }
+    }, 1680);
+    setTimeout(() => { ov.remove(); forging = false; done(); }, 3000);
+  }
+
+  // ---------------------------------------------------------------- RE-ROLL (Targeted Modification + Slot Lock)
+  const LOCK_MULT = [1.0, 2.5, 6.0, 15.0];
+  const rerollCost = (n, L) => ({
+    gold: Math.floor(30000 * (1 + 0.40 * Math.pow(n, 1.35)) * LOCK_MULT[L]),
+    dust: Math.ceil(2 * (1 + 0.25 * n) * LOCK_MULT[L])
+  });
+  AST.rerollCost = rerollCost;
+  AST.openReroll = function () {
+    const rows = ['weapon', 'armor', 'head', 'acc'].map((slot) => {
+      const eq = player.equipment[slot];
+      if (!eq) return '';
+      ensureEq(eq);
+      const base = ITEMS_DB[eq.id];
+      const checks = eq.subs.map((s, i) => {
+        const st = STAT_BY_ID[s.id];
+        return `<label class="ast-chip"><input type="checkbox" data-slot="${slot}" data-i="${i}" onchange="AST.updRerollCost('${slot}')"> 🔒 ${esc(st.label.replace('%', ''))} +${st.pct ? s.v + '%' : s.v}</label>`;
+      }).join('');
+      return `<div class="ast-row" style="flex-direction:column;align-items:stretch">
+        <div><span class="ast-ic">${base.icon}</span> <b>${esc(getEquipDisplayName(eq))}</b> <span class="ast-sub">รีโรลไปแล้ว ${eq.rerolls} ครั้ง</span></div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0">${checks}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center"><span class="ast-sub" id="astRrCost_${slot}"></span>
+        <button class="ro-btn gold" onclick="AST.reroll('${slot}')">🎲 รีโรลออปชันที่ไม่ล็อก</button></div></div>`;
+    }).join('');
+    openModal('🎲 ปรับจูนออปชันย่อย (Re-roll + Slot Lock)', `<div class="ast-panel">
+      <div class="ast-sub" style="margin-bottom:6px">มี ✨ Astral Dust: <b>${invCount('astralDust')}</b> · Zeny: <b>${fmt(player.zeny)}</b>${S.freeCleanse ? ' · <b style="color:#4ade80">โทมัสล้างคำสาปให้ฟรี (ไม่เสีย Zeny)</b>' : ''}<br>
+      ล็อกได้สูงสุด 3 ช่อง · ตัวคูณล็อก 0/1/2/3 ช่อง = ×1 / ×2.5 / ×6 / ×15 · ค่าใช้จ่ายเพิ่มตามจำนวนครั้งที่รีโรล</div>${rows}</div>`);
+    ['weapon', 'armor', 'head', 'acc'].forEach((s) => player.equipment[s] && AST.updRerollCost(s));
+  };
+  const lockedOf = (slot) => Array.from(document.querySelectorAll(`input[data-slot="${slot}"]`)).filter((c) => c.checked).map((c) => +c.dataset.i);
+  AST.updRerollCost = function (slot) {
+    const eq = player.equipment[slot]; if (!eq) return;
+    let locks = lockedOf(slot);
+    if (locks.length > 3) {
+      const boxes = document.querySelectorAll(`input[data-slot="${slot}"]`);
+      boxes[locks[locks.length - 1]].checked = false; locks = lockedOf(slot);
+      showBanner('ล็อกได้สูงสุด 3 ช่อง');
+    }
+    const c = rerollCost(eq.rerolls, locks.length);
+    const el = $('astRrCost_' + slot);
+    if (el) el.innerHTML = `ค่าใช้จ่าย: <b style="color:#fde68a">${S.freeCleanse ? 'ฟรี' : fmt(c.gold) + ' Z'}</b> + ✨ <b>${c.dust}</b>`;
+  };
+  AST.reroll = function (slot) {
+    const eq = player.equipment[slot]; if (!eq) return;
+    const locks = lockedOf(slot).slice(0, 3);
+    const c = rerollCost(eq.rerolls, locks.length);
+    const gold = S.freeCleanse ? 0 : c.gold;
+    if (player.zeny < gold || invCount('astralDust') < c.dust) { showBanner('⚠️ Zeny หรือ Astral Dust ไม่พอ'); return; }
+    player.zeny -= gold; invTake('astralDust', c.dust);
+    AST.economy.sink('reroll', gold);
+    const main = MAIN_STAT_OF(ITEMS_DB[eq.id]);
+    const kept = eq.subs.filter((_, i) => locks.includes(i));
+    const out = [];
+    eq.subs.forEach((s, i) => {
+      if (locks.includes(i)) { out.push(s); return; }
+      const ex = [main, ...kept.map((k) => k.id), ...out.map((o) => o.id)].filter(Boolean);
+      out.push(newSub(ex));
+    });
+    eq.subs = out;
+    eq.rerolls++;
+    AST.chord([392, 493.88, 587.33], 0.6);
+    addChatLog(`🎲 <b>[Re-roll]</b> ${esc(getEquipDisplayName(eq))} (ล็อก ${locks.length} ช่อง)`, '#c084fc');
+    saveGameProgress(); updateAllUI(); AST.openReroll();
+  };
+
+  // ---------------------------------------------------------------- SALVAGE (Base Matrix + Refined Recovery)
+  const SALVAGE_BASE = {
+    MAGIC: { gold: 2500, mat: 'matResonite', dust: [0, 0] },
+    EPIC: { gold: 10000, mat: 'matResonCrystal', dust: [2, 3] },
+    LEGENDARY: { gold: 30000, mat: 'matSingingCore', dust: [7, 10] }
+  };
+  function salvageYield(eq) {
+    ensureEq(eq);
+    const b = SALVAGE_BASE[eq.rarity];
+    const L = eq.refine || 0;
+    let goldSum = 0; const stones = {};
+    for (let k = 1; k <= L; k++) { const t = REFINE_TIERS[k]; goldSum += t.gold; stones[t.mat] = (stones[t.mat] || 0) + t.qty; }
+    const y = { gold: b.gold + Math.floor(0.25 * goldSum), mats: {}, dust: rand(b.dust[0], b.dust[1]), crit: false };
+    y.mats[b.mat] = rand(1, 2);
+    for (const m in stones) y.mats[m] = (y.mats[m] || 0) + Math.floor(0.40 * stones[m]);
+    if (L >= 4) y.dust += Math.floor(0.45 * Math.pow(L - 3, 1.8));
+    if (Math.random() < 0.05) { // Critical Salvage ×1.5
+      y.crit = true; y.dust = Math.floor(y.dust * 1.5);
+      for (const m in y.mats) y.mats[m] = Math.floor(y.mats[m] * 1.5);
+    }
+    y.essence = 4 + L * 2 + (eq.awakeLv || 0) * 6; // ระบบ Awake เดิมยังใช้ Essence
+    return y;
+  }
+  AST.salvageYield = salvageYield;
+  function grantSalvage(y) {
+    player.zeny += y.gold;
+    AST.economy.faucet('salvage', y.gold);
+    for (const m in y.mats) if (y.mats[m] > 0) addItemToInventory(m, y.mats[m]);
+    if (y.dust > 0) addItemToInventory('astralDust', y.dust);
+    if (y.essence > 0) addItemToInventory('awakeningEssence', y.essence);
+  }
+  const yieldText = (y) => `${fmt(y.gold)} Z${Object.keys(y.mats).filter((m) => y.mats[m] > 0).map((m) => `, ${ITEMS_DB[m].icon}x${y.mats[m]}`).join('')}${y.dust ? `, ✨x${y.dust}` : ''}, 🔮x${y.essence}${y.crit ? ' (💥 Critical Salvage!)' : ''}`;
+  window.salvageSingleEquip = function (idx, reopen) {
+    const eq = player.equipBag[idx];
+    if (!eq) return;
+    const y = salvageYield(eq);
+    player.equipBag.splice(idx, 1);
+    grantSalvage(y);
+    if (AST.onSalvage) AST.onSalvage(1);
+    playSfx('levelup');
+    addChatLog(`♻️ <b>[Salvage]</b> ย่อย ${esc(getEquipDisplayName(eq))} [${eq.rarity}] ได้ ${esc(yieldText(y))}`, '#fde047');
+    saveGameProgress(); updateAllUI();
+    if (reopen) openSalvageModal();
+  };
+  window.salvageAllSpareEquip = function () {
+    if (!player.equipBag.length) { showBanner('⚠️ ไม่มีอุปกรณ์สำรองในกระเป๋าให้ย่อย'); return; }
+    const total = { gold: 0, mats: {}, dust: 0, essence: 0, crit: false };
+    const n = player.equipBag.length;
+    player.equipBag.forEach((eq) => {
+      const y = salvageYield(eq);
+      total.gold += y.gold; total.dust += y.dust; total.essence += y.essence; total.crit = total.crit || y.crit;
+      for (const m in y.mats) total.mats[m] = (total.mats[m] || 0) + y.mats[m];
+    });
+    player.equipBag = [];
+    grantSalvage(total);
+    if (AST.onSalvage) AST.onSalvage(n);
+    playSfx('levelup');
+    showBanner(`♻️ ย่อยอุปกรณ์ ${n} ชิ้น`);
+    addChatLog(`♻️ <b>[Salvage All]</b> ${n} ชิ้น ได้ ${esc(yieldText(total))}`, '#fde047');
+    saveGameProgress(); updateAllUI(); openSalvageModal();
+  };
+  const _origSalvageModal = window.openSalvageModal;
+  window.openSalvageModal = function () {
+    _origSalvageModal.apply(this, arguments);
+    const box = $('modalContent'); if (!box) return;
+    const rows = box.querySelectorAll('.inv-row');
+    rows.forEach((row, i) => {
+      const eq = player.equipBag[i]; if (!eq) return;
+      const b = SALVAGE_BASE[ensureEq(eq).rarity];
+      const L = eq.refine || 0;
+      const line = row.querySelector('div[style*="059669"]');
+      if (line) line.innerHTML = `ย่อยได้: ~${fmt(b.gold)} Z + ${ITEMS_DB[b.mat].icon} 1–2${b.dust[1] ? ` + ✨ ${b.dust[0]}–${b.dust[1]}` : ''}${L >= 4 ? ` + โบนัส ✨${Math.floor(0.45 * Math.pow(L - 3, 1.8))}` : ''}${L ? ' + คืนต้นทุนตีบวก (Gold 25% / หิน 40%)' : ''}`;
+      const nm = row.querySelector('.inv-left > div');
+      if (nm) nm.insertAdjacentHTML('beforeend', AST.subsHtml(eq, true));
+    });
+    box.insertAdjacentHTML('afterbegin', `<div class="ast-sub" style="margin-bottom:6px">📐 สูตรย่อย: Magic 2,500 Z / Epic 10,000 Z + ✨2–3 / Legendary 30,000 Z + ✨7–10 · Critical Salvage 5% (×1.5) · ไม่มีทางทำกำไรวนลูปได้ (ขาดทุน 60–75% ทุกรอบ)</div>`);
+  };
+
+  // ---------------------------------------------------------------- ECONOMY (Faucets / Sinks + Dynamic Market Tax)
+  AST.economy = {
+    day() { if (!S.econ || S.econ.date !== todayKey()) S.econ = { date: todayKey(), faucet: 0, sink: 0 }; return S.econ; },
+    faucet(src, n) { this.day().faucet += n; },
+    sink(src, n) { this.day().sink += n; },
+    taxRate() { return player.zeny > 5000000 ? 0.18 : player.zeny > 1000000 ? 0.15 : 0.12; }
+  };
+  const _origBuyMarket = window.buyFromMarket;
+  window.buyFromMarket = function (idx) {
+    const m = (typeof MARKET_LISTINGS !== 'undefined') ? MARKET_LISTINGS[idx] : null;
+    if (!m) return;
+    const tax = Math.floor(m.price * AST.economy.taxRate());
+    if (player.zeny < m.price + tax) { showBanner(`⚠️ Zeny ไม่พอ (ราคา ${fmt(m.price)} + ภาษี ${fmt(tax)})`); return; }
+    player.zeny -= tax;
+    AST.economy.sink('market-tax', tax);
+    addChatLog(`🏛️ ภาษีตลาดกลาง ${Math.round(AST.economy.taxRate() * 100)}%: -${fmt(tax)} Z`, '#94a3b8');
+    return _origBuyMarket.apply(this, arguments);
+  };
+  const _origMarketModal = window.openMarketModal;
+  window.openMarketModal = function () {
+    _origMarketModal.apply(this, arguments);
+    const box = $('modalContent');
+    if (box) box.insertAdjacentHTML('afterbegin', `<div class="ast-sub" style="margin-bottom:6px">🏛️ ภาษีตลาดกลางตอนนี้ <b style="color:#fde68a">${Math.round(AST.economy.taxRate() * 100)}%</b> (ปรับขึ้นเป็น 15–18% เมื่อมีเงินในตัวมาก เพื่อกันเงินเฟ้อ)</div>`);
+  };
+  // เงินจากมอนสเตอร์นับเป็น Faucet
+  let lastZeny = null;
+  setInterval(() => { if (lastZeny != null && player.zeny > lastZeny) AST.economy.faucet('loot', player.zeny - lastZeny); lastZeny = player.zeny; }, 2000);
+
+  // ---------------------------------------------------------------- crit damage ใช้ critDmg
+  // (แก้ในสคริปต์หลักแล้ว: dmg *= st.critDmg/100)
+
+  // ================================================================ UI
+  // ---- 1) Hotbar: ช่องโลหะ + Cooldown กวาดเงา ----
+  const SKILL_CD = {};
+  const cdUntil = {};
+  AST.skillCd = (id) => { const sk = SKILLS[id]; if (!sk) return 0; if (SKILL_CD[id]) return SKILL_CD[id]; return Math.min(8, Math.max(1, 0.8 + (sk.sp || 0) / 22)); };
+  const _origTrig = window.triggerHotbarSkill;
+  window.triggerHotbarSkill = function (id) {
+    const now = performance.now();
+    if (AST.isDeaf && AST.isDeaf()) { spawnFloatingText('🔇 Soul-Deafness!', player.x, player.y - 0.4, '#a5b4fc', 13); return; }
+    if (cdUntil[id] && now < cdUntil[id]) { spawnFloatingText(`⏳ ${((cdUntil[id] - now) / 1000).toFixed(1)}s`, player.x, player.y - 0.4, '#94a3b8', 12); return; }
+    const spBefore = player.sp;
+    const r = _origTrig.apply(this, arguments);
+    if (player.sp < spBefore) {
+      cdUntil[id] = now + AST.skillCd(id) * 1000;
+      const acc = player.equipment.acc;
+      if (acc && acc.id === 'lullabyTalisman') player.sp = Math.min(player.maxSp, player.sp + Math.floor((spBefore - player.sp) * 0.15)); // Lullaby: SP -15%
+    }
+    return r;
+  };
+  function tickCooldowns() {
+    const now = performance.now();
+    document.querySelectorAll('#hotbarWin .hotbar-slot').forEach((el) => {
+      const oc = el.getAttribute('onclick') || '';
+      const m = oc.match(/triggerHotbarSkill\('([^']+)'\)/);
+      let ov = el.querySelector('.ast-cd');
+      if (!m) { if (ov) ov.remove(); return; }
+      const id = m[1];
+      const left = cdUntil[id] ? cdUntil[id] - now : 0;
+      if (left <= 0) { if (ov) ov.remove(); return; }
+      if (!ov) { ov = document.createElement('div'); ov.className = 'ast-cd'; el.appendChild(ov); }
+      const total = AST.skillCd(id) * 1000;
+      const pct = Math.max(0, Math.min(1, left / total));
+      ov.style.background = `conic-gradient(rgba(0,0,0,.72) ${pct * 360}deg, rgba(0,0,0,0) 0)`;
+      ov.textContent = (left / 1000).toFixed(left < 1000 ? 1 : 0);
+    });
+    requestAnimationFrame(tickCooldowns);
+  }
+  requestAnimationFrame(tickCooldowns);
+
+  // ---- 2) แชท: แท็บกรองช่อง + วงล้ออีโมต + กระซิบ ----
+  let chatFilter = 'all';
+  const classify = (html) => {
+    if (/\[กระซิบ\]|\[Whisper\]/.test(html)) return 'whisper';
+    if (/\[Party\]|ปาร์ตี้/.test(html)) return 'party';
+    if (/ :<\/b>/.test(html)) return 'chat';
+    return 'system';
+  };
+  const _origChat = window.addChatLog;
+  window.addChatLog = function (html, color) {
+    _origChat.apply(this, arguments);
+    const box = $('chatMessages');
+    const line = box && box.lastElementChild;
+    if (line) { line.dataset.cat = classify(String(html)); applyFilterTo(line); }
+  };
+  function applyFilterTo(line) {
+    const cat = line.dataset.cat || 'system';
+    line.hidden = !(chatFilter === 'all' || cat === chatFilter || (chatFilter === 'system' && cat === 'system'));
+  }
+  AST.setChatTab = function (tab) {
+    chatFilter = tab;
+    document.querySelectorAll('.ast-chat-tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+    document.querySelectorAll('#chatMessages > div').forEach(applyFilterTo);
+    const box = $('chatMessages'); if (box) box.scrollTop = box.scrollHeight;
+  };
+  const _origSend = window.sendChatMessage;
+  window.sendChatMessage = function () {
+    const inp = $('chatInput');
+    const v = inp ? inp.value.trim() : '';
+    const w = v.match(/^\/(w|whisper|กระซิบ)\s+(\S+)\s+(.+)$/i);
+    if (w) {
+      addChatLog(`💌 <b>[กระซิบ] ถึง ${esc(w[2])}:</b> ${esc(w[3])}`, '#f9a8d4');
+      inp.value = '';
+      return;
+    }
+    const p = v.match(/^\/p\s+(.+)$/i);
+    if (p) {
+      addChatLog(`🎉 <b>[Party] ${esc(player.name)}:</b> ${esc(p[1])}`, '#86efac');
+      inp.value = '';
+      return;
+    }
+    return _origSend.apply(this, arguments);
+  };
+
+  function setupChatUi() {
+    const chatBody = document.querySelector('#chatWin .ro-body');
+    const bar = document.querySelector('#chatWin .emote-bar');
+    if (!chatBody || !bar || $('astChatTabs')) return;
+    // แท็บ
+    const tabs = document.createElement('div');
+    tabs.id = 'astChatTabs';
+    tabs.innerHTML = [['all', 'ทั้งหมด'], ['system', 'ระบบ/ต่อสู้'], ['party', 'ปาร์ตี้'], ['whisper', 'กระซิบ']]
+      .map(([k, t]) => `<button class="ast-chat-tab ${k === 'all' ? 'on' : ''}" data-tab="${k}" onclick="AST.setChatTab('${k}')">${t}</button>`).join('');
+    // วงล้ออีโมต: ย้ายปุ่มอีโมตเดิมเข้าไปในวงล้อ
+    const emoteBtns = Array.from(bar.querySelectorAll('button')).filter((b) => /triggerPlayerEmote|toggleSit/.test(b.getAttribute('onclick') || ''));
+    const wheel = document.createElement('div');
+    wheel.id = 'astEmoteWheel'; wheel.className = 'closed';
+    emoteBtns.forEach((b, i) => {
+      const ang = (i / emoteBtns.length) * Math.PI * 2 - Math.PI / 2;
+      b.style.left = `calc(50% + ${Math.cos(ang) * 62}px)`; b.style.top = `calc(50% + ${Math.sin(ang) * 62}px)`;
+      b.classList.add('ast-wheel-btn');
+      b.addEventListener('click', () => wheel.classList.add('closed'));
+      wheel.appendChild(b);
+    });
+    const emo = document.createElement('button');
+    emo.className = 'ro-btn'; emo.textContent = '😊 อีโมต'; emo.title = 'เปิดวงล้ออีโมต';
+    emo.onclick = (e) => { e.stopPropagation(); wheel.classList.toggle('closed'); };
+    bar.insertBefore(emo, bar.firstChild);
+    bar.parentNode.insertBefore(tabs, bar.nextSibling);
+    document.body.appendChild(wheel);
+    document.addEventListener('click', (e) => { if (!wheel.contains(e.target) && e.target !== emo) wheel.classList.add('closed'); });
+    const inp = $('chatInput'); if (inp) inp.placeholder = 'แชท · /w ชื่อ ข้อความ = กระซิบ · /p ข้อความ = ปาร์ตี้';
+    document.querySelectorAll('#chatMessages > div').forEach((l) => { l.dataset.cat = classify(l.innerHTML); });
+  }
+
+  // ---- 3) Tooltip เทียบค่าพลัง + ออปชันย่อยในกระเป๋า/ช่องสวมใส่ ----
+  const effStat = (eq) => {
+    if (!eq) return { atk: 0, def: 0, matk: 0 };
+    const b = ITEMS_DB[eq.id] || {}; const k = AST.refineMultOf(eq.refine || 0);
+    return { atk: Math.floor((b.atk || 0) * k), def: Math.floor((b.def || 0) * k), matk: Math.floor((b.matk || 0) * k) };
+  };
+  const diffHtml = (eq) => {
+    const b = ITEMS_DB[eq.id]; if (!b || !b.slot) return '';
+    const cur = effStat(player.equipment[b.slot]); const nw = effStat(eq);
+    const parts = ['atk', 'matk', 'def'].map((k) => {
+      const d = nw[k] - cur[k]; if (!d) return '';
+      return `<span style="color:${d > 0 ? '#4ade80' : '#f87171'};font-weight:800">${d > 0 ? '▲ +' : '▼ '}${d} ${k.toUpperCase()}</span>`;
+    }).filter(Boolean);
+    return parts.length ? `<div style="font-size:9.5px">เทียบกับที่ใส่อยู่: ${parts.join(' · ')}</div>` : '<div style="font-size:9.5px;color:#94a3b8">ค่าพลังหลักเท่ากับที่ใส่อยู่</div>';
+  };
+  const _origInv = window.renderInventoryUI;
+  window.renderInventoryUI = function () {
+    _origInv.apply(this, arguments);
+    try {
+      const eqBox = $('equipSlotsBox');
+      if (eqBox) {
+        ['weapon', 'armor', 'head', 'acc'].forEach((slot, i) => {
+          const eq = player.equipment[slot]; const box = eqBox.children[i];
+          if (eq && box && !box.querySelector('.ast-subs')) { const d = document.createElement('div'); d.className = 'ast-subs'; d.innerHTML = AST.subsHtml(eq, true); box.appendChild(d); }
+        });
+      }
+      if (typeof currentInvTab !== 'undefined' && currentInvTab === 'equip') {
+        const list = $('invListContainer');
+        if (list) Array.from(list.children).forEach((row, i) => {
+          const eq = player.equipBag[i]; if (!eq) return;
+          const info = row.querySelector('.inv-left > div');
+          if (info && !info.querySelector('.ast-subs')) { const d = document.createElement('div'); d.className = 'ast-subs'; d.innerHTML = diffHtml(eq) + AST.subsHtml(eq, true); info.appendChild(d); }
+        });
+      }
+    } catch (e) {}
+  };
+
+  // ---- 4) เพิ่มปุ่มเมนูระบบใหม่ในเมนูพับเก็บ ----
+  function addMenuButtons() {
+    const grid = document.querySelector('#menuDock .menu-grid') || document.querySelector('.menu-grid');
+    if (!grid || $('astMenuReroll')) return;
+    const mk = (id, label, fn, cls) => { const b = document.createElement('button'); b.id = id; b.className = 'ro-btn ' + (cls || ''); b.innerHTML = label; b.onclick = fn; grid.appendChild(b); };
+    mk('astMenuReroll', '🎲 รีโรลออปชัน', () => AST.openReroll());
+    mk('astMenuQuest', '🗒️ เควส', () => AST.openQuestLog && AST.openQuestLog(), 'gold');
+    mk('astMenuLore', '📜 World Bible', () => AST.openLore && AST.openLore());
+    mk('astMenuEcon', '📊 เศรษฐกิจวันนี้', () => AST.openEconomy());
+  }
+  AST.openEconomy = function () {
+    const e = AST.economy.day();
+    const net = e.faucet - e.sink;
+    openModal('📊 เศรษฐกิจรายวัน (Faucets vs Sinks)', `<div class="ast-panel">
+      <div class="ast-row"><span>💰 รายได้วันนี้ (Faucets)</span><b style="color:#4ade80">+${fmt(e.faucet)} Z</b></div>
+      <div class="ast-row"><span>🔥 รายจ่ายวันนี้ (Sinks: ตีบวก, ภาษี, รีโรล)</span><b style="color:#f87171">-${fmt(e.sink)} Z</b></div>
+      <div class="ast-row"><span>สุทธิ</span><b style="color:${net > 0 ? '#facc15' : '#93c5fd'}">${net >= 0 ? '+' : ''}${fmt(net)} Z</b></div>
+      <div class="ast-sub" style="margin-top:6px">เป้าหมายของคู่มือ: Sinks ≥ Faucets (สุทธิติดลบ ~5%) เพื่อไม่ให้เกิดเงินเฟ้อ · ภาษีตลาดตอนนี้ ${Math.round(AST.economy.taxRate() * 100)}%<br>
+      ภารกิจรายวันให้รวมสูงสุด 40,000 Z/วัน (ตามตาราง Faucet)</div></div>`);
+  };
+
+  // ---------------------------------------------------------------- CSS
+  const css = document.createElement('style');
+  css.textContent = `
+  .ast-panel{color:#e5e7eb;font-size:11.5px}
+  #modalContent .ast-panel b{color:inherit}
+  .ast-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;margin-bottom:6px;border-radius:8px;background:rgba(15,23,42,.85);border:1px solid rgba(255,255,255,.1);color:#e5e7eb}
+  .ast-left{display:flex;gap:8px;align-items:flex-start;min-width:0}
+  .ast-ic{font-size:20px}
+  .ast-sub{font-size:10px;color:#94a3b8}
+  .ast-chip{font-size:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:2px 8px;display:inline-flex;gap:4px;align-items:center;color:#e5e7eb}
+  .ast-forge{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;flex-direction:column;background:rgba(2,6,23,.82);border-radius:8px;overflow:hidden}
+  .ast-forge-core{width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,#fff7d6 0%,#facc15 35%,rgba(234,88,12,.5) 60%,transparent 72%);transition:transform .2s;filter:drop-shadow(0 0 24px #f59e0b)}
+  .ast-forge.charging .ast-forge-core{animation:astPulse .45s ease-in-out infinite alternate}
+  .ast-forge.charging{animation:astShake .12s linear infinite}
+  .ast-forge-ham{position:absolute;font-size:44px;top:22%;left:56%;transform-origin:80% 80%}
+  .ast-forge-ham.swing{animation:astSwing .24s ease-in}
+  .ast-forge.hitstop{animation:none;background:#fff}
+  .ast-forge.hitstop *{animation-play-state:paused}
+  .ast-forge-txt{position:absolute;font:900 34px 'Cinzel',Georgia,serif;color:#fde68a;text-shadow:0 0 18px #f59e0b,0 2px 0 #000;opacity:0}
+  .ast-forge.success .ast-forge-core{animation:astBurst .8s ease-out forwards;background:radial-gradient(circle,#fff 0%,#fde68a 30%,rgba(250,204,21,.4) 55%,transparent 70%)}
+  .ast-forge.success .ast-forge-txt{animation:astRise 1.2s ease-out forwards}
+  .ast-forge.success::after{content:'';position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.0) 20%,transparent 60%),repeating-conic-gradient(from 0deg,rgba(253,230,138,.5) 0 4deg,transparent 4deg 18deg);animation:astSpin 1.2s linear;mix-blend-mode:screen}
+  .ast-forge.fail{background:rgba(0,0,0,.92)}
+  .ast-forge.fail .ast-forge-core{animation:astCrack .6s ease-out forwards;background:radial-gradient(circle,#64748b 0%,#334155 40%,transparent 70%)}
+  .ast-forge.fail .ast-forge-txt{color:#fca5a5;text-shadow:0 0 12px #ef4444;font-size:18px;animation:astRise 1.2s ease-out forwards}
+  @keyframes astPulse{to{filter:drop-shadow(0 0 40px #fde047) brightness(1.4)}}
+  @keyframes astShake{0%{transform:translate(1px,0)}50%{transform:translate(-1px,1px)}100%{transform:translate(0,-1px)}}
+  @keyframes astSwing{0%{transform:rotate(-70deg)}100%{transform:rotate(20deg)}}
+  @keyframes astBurst{0%{transform:scale(1.4)}40%{transform:scale(3.2);opacity:1}100%{transform:scale(4);opacity:0}}
+  @keyframes astRise{0%{opacity:0;transform:translateY(20px) scale(.6)}25%{opacity:1;transform:translateY(0) scale(1.25)}100%{opacity:1;transform:translateY(-26px) scale(1)}}
+  @keyframes astSpin{from{transform:rotate(0)}to{transform:rotate(40deg);opacity:0}}
+  @keyframes astCrack{0%{transform:scale(1.4)}30%{transform:scale(1.1) rotate(8deg)}100%{transform:scale(.4) rotate(-20deg);opacity:0}}
+  /* Hotbar โลหะ */
+  #hotbarWin{background:rgba(10,14,23,.85)!important;border:1px solid rgba(255,255,255,.15)!important;border-radius:14px!important;box-shadow:0 10px 30px rgba(0,0,0,.6)!important}
+  #hotbarWin .hotbar-slot{position:relative;width:46px!important;min-width:46px!important;height:46px!important;background:linear-gradient(180deg,#273046,#1a2030)!important;border:1px solid #3a445d!important;border-radius:8px!important;transition:transform .1s,border-color .2s;overflow:hidden}
+  #hotbarWin .hotbar-slot:hover{transform:translateY(-2px);border-color:#ffcc00!important}
+  #hotbarWin .hotbar-slot:active{transform:translateY(1px)}
+  #hotbarWin .hotbar-name{display:none!important}
+  #hotbarWin .hotbar-key{color:#cbd5e1!important;font-weight:800!important}
+  #hotbarWin .hotbar-count{color:#fde68a!important;background:rgba(0,0,0,.65)!important;border:0!important;border-radius:4px!important;padding:0 3px!important}
+  #hotbarWin .hotbar-drag-handle{background:#1e293b!important;color:#94a3b8!important}
+  #hotbarWin span[style*="1e3a8a"]{color:#fde68a!important}
+  .ast-cd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 13px sans-serif;color:#fff;text-shadow:0 1px 2px #000;border-radius:8px;pointer-events:none}
+  /* แชท */
+  #astChatTabs{display:flex;gap:3px;margin:4px 0}
+  .ast-chat-tab{flex:1;font:700 10px 'Sarabun',sans-serif;padding:3px 4px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#94a3b8;cursor:pointer}
+  .ast-chat-tab.on{background:rgba(250,204,21,.18);color:#fde68a;border-color:rgba(250,204,21,.5)}
+  #astEmoteWheel{position:fixed;left:180px;bottom:200px;width:190px;height:190px;margin:-95px;border-radius:50%;background:radial-gradient(circle,rgba(15,23,42,.92) 30%,rgba(15,23,42,.75) 70%);border:1px solid rgba(255,255,255,.15);z-index:40;transition:transform .15s,opacity .15s}
+  #astEmoteWheel.closed{opacity:0;transform:scale(.6);pointer-events:none}
+  .ast-wheel-btn{position:absolute!important;transform:translate(-50%,-50%);white-space:nowrap;font-size:10px!important}
+  .ast-subs{margin-top:2px}
+  `;
+  document.head.appendChild(css);
+
+  const boot = () => { setupChatUi(); addMenuButtons(); try { updateAllUI(); } catch (e) {} };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
+})();
+
+</script>
+<script>
+// ============================================================================
+// ASTERFALL EXPANSION — PART 2: STORY (Aethelgard) + GRAND BELL TOWER DUNGEON
+// ============================================================================
+(function () {
+  'use strict';
+  const AST = window.AST;
+  const S = AST.S;
+  const esc = AST.esc, fmt = AST.fmt;
+  const $ = (id) => document.getElementById(id);
+  S.mq = S.mq || 0;          // เควสหลัก: 0 ยังไม่รับ, 1 ตามหาชิ้นส่วน, 2 หอระฆังเปิด, 3 ปราบบอสแล้ว, 4 จบแล้ว
+  S.frag = S.frag || { root: false, third: false, fifth: false };
+  S.sq = S.sq || 0;          // เควสรอง Bellmaker's Lament: 0..4
+  S.sqKills = S.sqKills || 0;
+
+  // ---------------------------------------------------------------- new items
+  const add = (id, o) => { ITEMS_DB[id] = Object.assign({ id }, o); };
+  add('fragRoot', { name: 'ชิ้นส่วนแตรบรรพกาล: Root', icon: '🔔', type: 'etc', price: 0, quest: true, desc: 'โน้ตตัวที่ 1 ของบทเพลงปฐมกาล (จากป่าดาวตก)' });
+  add('fragThird', { name: 'ชิ้นส่วนแตรบรรพกาล: Third', icon: '🔔', type: 'etc', price: 0, quest: true, desc: 'โน้ตตัวที่ 2 ของบทเพลงปฐมกาล (จากโบราณสถาน)' });
+  add('fragFifth', { name: 'ชิ้นส่วนแตรบรรพกาล: Fifth', icon: '🔔', type: 'etc', price: 0, quest: true, desc: 'โน้ตตัวที่ 3 ของบทเพลงปฐมกาล (จากทะเลดวงดาว)' });
+  add('tuningKeyC', { name: 'Tuning Key: C', icon: '🗝️', type: 'etc', price: 0, quest: true, desc: 'คีย์ปรับเทียบระดับ C จากมือกิลเลียด ใช้ปลดล็อกลิฟต์ขึ้นชั้น 2' });
+  add('bloodDiary', { name: 'บันทึกเปื้อนเลือดของมีอา', icon: '📕', type: 'etc', price: 0, quest: true, desc: 'ความจริงของโทมัสและระฆังทองเหลือง' });
+  add('miaHeartstone', { name: "Mia's Heartstone", icon: '❤️‍🔥', type: 'etc', price: 0, quest: true, desc: 'ผลึกเลือดสะท้อนความเจ็บปวด ใช้สร้างดาบ Heartstone Requiem' });
+  add('heartstoneRequiem', { name: 'Heartstone Requiem', icon: '🗡️', type: 'equip', slot: 'weapon', weaponStyle: 'katana', bladeColor: '#ef4444', atk: 235, crit: 28, luk: 6, slots: 1, rarity: 'LEGENDARY', legendary: true, desc: 'ดาบคาตานะเสียงสะท้อน Critical สูงสุดในเกม ATK+235 CRIT+28 [1]' });
+  add('lullabyTalisman', { name: 'Lullaby of the Depths', icon: '🪬', type: 'equip', slot: 'acc', def: 6, spBonus: 180, vit: 6, slots: 1, rarity: 'EPIC', desc: 'ทาลิสมันเพลงกล่อม: ใช้ SP สกิลน้อยลง 15% ต้านสถานะ (EFFECT RES) +50%' });
+  add('clapperOfAurelius', { name: 'Clapper of Aurelius', icon: '🔨', type: 'equip', slot: 'weapon', weaponStyle: 'mace', bladeColor: '#fde047', atk: 320, str: 10, int: 6, slots: 2, rarity: 'LEGENDARY', legendary: true, desc: 'ลูกตุ้มระฆังของสังฆราช ATK+320 STR+10 [2]' });
+  add('harmonyCrown', { name: 'Crown of Enforced Harmony', icon: '👑', type: 'equip', slot: 'head', def: 22, int: 12, matk: 80, slots: 1, rarity: 'LEGENDARY', legendary: true, desc: '[ฉากจบ: Enforced Harmony] มงกุฎทองเหลือง MATK+80 INT+12' });
+  add('silenceCloak', { name: 'Shroud of Absolute Silence', icon: '🧥', type: 'equip', slot: 'armor', def: 40, agi: 12, slots: 1, rarity: 'LEGENDARY', legendary: true, desc: '[ฉากจบ: Absolute Silence] ผ้าคลุมไร้เสียง DEF+40 AGI+12' });
+  add('chaosRing', { name: 'Ring of Resonant Chaos', icon: '💍', type: 'equip', slot: 'acc', atk: 60, crit: 15, luk: 10, slots: 1, rarity: 'LEGENDARY', legendary: true, desc: '[ฉากจบ: Resonant Chaos] แหวนคลื่นอิสระ ATK+60 CRIT+15' });
+
+  // ไอเทมเควสห้ามขาย
+  const _origSell = window.sellItem;
+  window.sellItem = function (id) { const db = ITEMS_DB[id]; if (db && db.quest) { showBanner('🔒 ไอเทมเควสขายไม่ได้'); return; } return _origSell.apply(this, arguments); };
+  // ทาลิสมันลด SP 15%
+  AST.statHooks = AST.statHooks || [];
+  AST.statHooks.push((st) => {
+    const acc = player.equipment.acc;
+    if (acc && acc.id === 'lullabyTalisman') st.effectRes = (st.effectRes || 0) + 50;
+  });
+  const giveEquip = (id, refine = 0) => {
+    const eq = { instanceId: ++nextInstanceId, id, refine, cards: [] };
+    AST.ensureEq(eq); player.equipBag.push(eq); return eq;
+  };
+  AST.giveEquip = giveEquip;
+
+  // ---------------------------------------------------------------- DIALOGUE ENGINE
+  const box = document.createElement('div');
+  box.id = 'astDialog'; box.hidden = true;
+  box.innerHTML = `<div class="ast-dlg-por" id="astDlgPor"></div><div class="ast-dlg-main"><div class="ast-dlg-who" id="astDlgWho"></div><div class="ast-dlg-text" id="astDlgText"></div><div class="ast-dlg-ch" id="astDlgCh"></div></div><button class="ast-dlg-x" onclick="AST.closeDialog()">✕</button>`;
+  document.body.appendChild(box);
+  let dlgTimer = null;
+  AST.closeDialog = () => { box.hidden = true; clearInterval(dlgTimer); };
+  // node: { who, icon, text, choices:[{t, fn}] , timer?:{sec, onTimeout} }
+  AST.say = function (node) {
+    clearInterval(dlgTimer);
+    box.hidden = false;
+    $('astDlgPor').textContent = node.icon || '💬';
+    $('astDlgWho').textContent = node.who || '';
+    $('astDlgText').innerHTML = node.text || '';
+    const ch = $('astDlgCh'); ch.innerHTML = '';
+    (node.choices || [{ t: 'ปิด', fn: () => AST.closeDialog() }]).forEach((c) => {
+      const b = document.createElement('button');
+      b.className = 'ro-btn ' + (c.cls || ''); b.innerHTML = c.t;
+      b.onclick = () => { if (c.close !== false) AST.closeDialog(); c.fn && c.fn(); };
+      ch.appendChild(b);
+    });
+    if (node.timer) {
+      let left = node.timer.sec;
+      const tEl = document.createElement('div'); tEl.className = 'ast-dlg-timer'; ch.appendChild(tEl);
+      const upd = () => { tEl.textContent = `⏳ ${left} วินาที`; };
+      upd();
+      dlgTimer = setInterval(() => { left--; upd(); if (left <= 0) { clearInterval(dlgTimer); AST.closeDialog(); node.timer.onTimeout && node.timer.onTimeout(); } }, 1000);
+    }
+  };
+  const chain = (nodes, end) => { // แสดงหลายหน้าต่อกัน
+    const step = (i) => {
+      if (i >= nodes.length) { end && end(); return; }
+      const n = Object.assign({}, nodes[i]);
+      if (!n.choices) n.choices = [{ t: i === nodes.length - 1 && !end ? 'ปิด' : 'ต่อไป ▶', fn: () => step(i + 1) }];
+      AST.say(n);
+    };
+    step(0);
+  };
+
+  // ---------------------------------------------------------------- NPCs
+  const NPCS = [
+    ['prontera', { name: 'Vaelen (ช่างตีเหล็กไร้เสียง)', role: 'quest', questNpc: 'vaelen', model: 'smith', x: 7, y: 12, bubble: '(ต๊ง... ต๊ง... ชอล์กขีดบนกระดาน)' }],
+    ['prontera', { name: 'Sister Lyra (ผู้แปรพักตร์)', role: 'quest', questNpc: 'lyra', model: 'valkyrie', x: 17, y: 12, bubble: 'หัวใจเจ้าเต้น 92 ครั้งต่อนาที...' }],
+    ['prontera', { name: 'กระดานภารกิจรายวัน', role: 'quest', questNpc: 'board', model: 'merchant', x: 12, y: 8, bubble: 'ภารกิจรายวัน รับ Zeny!' }],
+    ['prontera', { name: 'ประตูหอระฆังคีตาพิสุทธิ์', role: 'quest', questNpc: 'towerGate', model: 'valkyrie', x: 13, y: 18, bubble: 'The Apex Campanile' }],
+    ['morroc', { name: 'Thomas (ช่างหล่อระฆัง)', role: 'quest', questNpc: 'thomas', model: 'merchant', x: 13, y: 16, bubble: 'ได้โปรด... ช่วยลูกสาวข้าที' }]
+  ];
+  NPCS.forEach(([mapId, npc]) => { if (MAPS[mapId] && !MAPS[mapId].npcs.some((n) => n.questNpc === npc.questNpc)) MAPS[mapId].npcs.push(npc); });
+  const _origInteract = window.interactWithNpc;
+  window.interactWithNpc = function (npc) {
+    if (npc && npc.role === 'quest') { talk(npc.questNpc, npc); return; }
+    return _origInteract.apply(this, arguments);
+  };
+
+  function talk(key, npc) {
+    const T = TALK[key];
+    if (T) T(npc); else AST.say({ who: npc ? npc.name : '', text: '...' });
+  }
+
+  // ---------------------------------------------------------------- QUEST LOGIC
+  const fragMap = { prt_fild08: 'root', moc_pryd04: 'third', glast_01: 'fifth' };
+  const fragItem = { root: 'fragRoot', third: 'fragThird', fifth: 'fragFifth' };
+  const fragsDone = () => S.frag.root && S.frag.third && S.frag.fifth;
+  AST.killHooks = AST.killHooks || [];
+  AST.killHooks.push((m) => {
+    // ชิ้นส่วนบทเพลง
+    const f = fragMap[currentMapId];
+    if (S.mq === 1 && f && !S.frag[f] && (m.mvp || Math.random() < 0.15)) {
+      S.frag[f] = true; addItemToInventory(fragItem[f], 1);
+      showBanner(`🔔 พบ ${ITEMS_DB[fragItem[f]].name}!`);
+      addChatLog(`🔔 <b>[เควสหลัก]</b> ได้รับ ${ITEMS_DB[fragItem[f]].name} (${[S.frag.root, S.frag.third, S.frag.fifth].filter(Boolean).length}/3)`, '#fde68a');
+      AST.chord([261.63, 329.63, 392], 1.2);
+      if (fragsDone()) addChatLog('✨ ครบ 3 ชิ้นแล้ว! กลับไปหา <b>Sister Lyra</b> ที่เมือง Promilia', '#fde68a');
+      AST.saveExp(); updateTracker();
+    }
+    // เควสรอง: ลงเหมือง
+    if (S.sq === 1 && currentMapId === 'morroc') {
+      S.sqKills++;
+      if (S.sqKills >= 5) { S.sq = 2; AST.saveExp(); setTimeout(findDiary, 400); }
+      updateTracker();
+    }
+    // รายวัน
+    const d = daily(); d.kills++; if (m.mvp) d.mvp++;
+    // บอสหอระฆัง
+    if (m.typeId === 'aurelius') onAureliusDefeated();
+  });
+  AST.onSalvage = (n) => { daily().salvage += n; };
+
+  // ---------------------------------------------------------------- daily board (Faucet ≤ 40,000/วัน)
+  function daily() {
+    if (!S.daily || S.daily.date !== AST.todayKey()) S.daily = { date: AST.todayKey(), kills: 0, mvp: 0, salvage: 0, claimed: {} };
+    return S.daily;
+  }
+  const DAILIES = [
+    { k: 'kills', need: 30, label: 'กำจัดมอนสเตอร์ 30 ตัว', z: 15000 },
+    { k: 'mvp', need: 1, label: 'ปราบ MVP 1 ตัว', z: 15000 },
+    { k: 'salvage', need: 3, label: 'ย่อยอุปกรณ์ 3 ชิ้น', z: 10000 }
+  ];
+  AST.claimDaily = (k) => {
+    const d = daily(); const q = DAILIES.find((x) => x.k === k);
+    if (!q || d.claimed[k] || d[k] < q.need) return;
+    d.claimed[k] = true; player.zeny += q.z; AST.economy.faucet('daily', q.z);
+    playSfx('levelup'); addChatLog(`📋 <b>[ภารกิจรายวัน]</b> ${q.label} สำเร็จ +${fmt(q.z)} Z`, '#86efac');
+    AST.saveExp(); updateAllUI(); TALK.board();
+  };
+
+  // ---------------------------------------------------------------- TALK SCRIPTS
+  const TALK = {
+    vaelen() {
+      const V = { who: 'Vaelen — ช่างตีเหล็กผู้เงียบงัน', icon: '⚒️' };
+      chain([
+        Object.assign({}, V, { text: '<i>(เวเลนยืนอยู่หน้าเตาหลอม เปลวไฟสีครามสะท้อนในตา เขาวางดาบของคุณที่บิ่นลงบนทั่ง แล้วใช้ค้อนเคาะเป็นจังหวะ ช้า... หนัก... แล้วเร็วขึ้น ก่อนจะหยิบชอล์กขึ้นมาเขียน)</i>' }),
+        Object.assign({}, V, { text: '<b>(ข้อความบนกระดาน):</b> "เจ้าไม่ได้ฟันด้วยความตั้งใจ ดาบเล่มนี้มันไม่ได้หักเพราะเกราะศัตรูหนา... แต่เพราะจิตใจของเจ้าส่งเสียงขัดแย้งกับคมดาบ เจ้าลังเลในวินาทีที่ฟาดลงไป"' }),
+        Object.assign({}, V, {
+          text: '<b>(ข้อความบนกระดาน):</b> "อยากให้ข้าต่อมันใหม่? วางแร่นั่นลง แล้วจำไว้: ถ้าวันใดที่เจ้าหยิบดาบที่ข้าตี จงฟันด้วยความเงียบงัน... ครั้งหน้า สิ่งที่จะแตกละเอียดไม่ใช่ดาบ แต่เป็นกระดูกของเจ้าเอง"',
+          choices: [
+            { t: '🔨 ให้เวเลนเทียบความถี่อาวุธ (ตีบวก)', cls: 'primary', fn: () => openRefineModal() },
+            { t: '🎲 ปรับจูนออปชันย่อย', fn: () => AST.openReroll() },
+            { t: '❓ ทำไมต้อง "ตีบวก"?', fn: () => AST.openLore('tuning') },
+            { t: 'ปิด' }
+          ]
+        })
+      ]);
+      if (S.mq >= 2 && !S.vaelenTower) {
+        S.vaelenTower = true; AST.saveExp();
+        addChatLog('⚒️ <b>Vaelen</b> เขียนบนกระดาน: "หอระฆังนั้นไม่มีมุมฉาก เสียงจะพุ่งหาเจ้าทุกที่ ยกเว้นหลัง <b>เสาหินซับเสียง</b>"', '#cbd5e1');
+      }
+    },
+
+    lyra() {
+      const L = { who: 'Sister Lyra — นักร้องผู้แปรพักตร์', icon: '🎭' };
+      if (S.mq === 0) {
+        chain([
+          Object.assign({}, L, { text: '<i>(ไลรานั่งบนลังไม้ เอียงศีรษะฟังเสียงฝีเท้าของคุณ มือข้างหนึ่งหยอดยาลงในหูตัวเอง)</i>' }),
+          Object.assign({}, L, { text: '"ก้าวเท้าซ้ายหนักกว่าเท้าขวาประมาณสามกระเบียด... หัวใจเต้น 92 ครั้งต่อนาที มีกลิ่นควันไอเคอร์ไหม้เกรียมติดมากับผ้าคลุม เจ้าเพิ่งรอดชีวิตมาจากเหมืองผลึกสินะ?"' }),
+          Object.assign({}, L, { text: '"ฟังนะ <b>นิกายสัตยประฆัง</b> กำลังสร้าง <b>The Grand Bell</b> — ระฆังที่จะ ‘ปรับเทียบใหม่’ จิตวิญญาณทุกดวงให้เป็นเสียงเดียว ไม่มีสงคราม ไม่มีความขัดแย้ง... และไม่มีเจตจำนงเสรี"' }),
+          Object.assign({}, L, {
+            text: '"ทางเดียวที่จะเข้าไปยังยอดหอได้ คือตามหา <b>ชิ้นส่วนแตรบรรพกาล 3 ชิ้น</b> — โน้ต Root, Third และ Fifth ที่กระจายอยู่ในป่าดาวตก โบราณสถาน และทะเลดวงดาว เจ้าจะช่วยข้าไหม?"',
+            choices: [
+              { t: '🎵 รับเควส: บทเพลงปฐมกาลที่สาบสูญ', cls: 'gold', fn: () => { S.mq = 1; AST.saveExp(); updateTracker(); showBanner('📜 รับเควสหลัก: The Lost Resonant Hymn'); addChatLog('📜 <b>[เควสหลัก]</b> ตามหาชิ้นส่วนแตรบรรพกาล: 🌠 ป่าดาวตก (prt_fild08), 🏛️ โบราณสถาน (moc_pryd04), 🌌 ทะเลดวงดาว (glast_01)', '#fde68a'); } },
+              { t: 'ขอคิดดูก่อน' }
+            ]
+          })
+        ]);
+      } else if (S.mq === 1) {
+        AST.say(Object.assign({}, L, {
+          text: fragsDone() ? '"ข้าได้ยินมันแล้ว... เสียงคอร์ดสามโน้ตกำลังสั่นในกระเป๋าเจ้า! Root, Major Third, Perfect Fifth — กุญแจสู่ <b>ประตูสามคอร์ด</b> ในหอระฆัง"'
+            : `"ยังขาดอีก ${3 - [S.frag.root, S.frag.third, S.frag.fifth].filter(Boolean).length} ชิ้น ข้าได้ยินเสียงของมันอยู่ไกล ๆ"<br><span class="ast-sub">Root (ป่าดาวตก): ${S.frag.root ? '✅' : '❌'} · Third (โบราณสถาน): ${S.frag.third ? '✅' : '❌'} · Fifth (ทะเลดวงดาว): ${S.frag.fifth ? '✅' : '❌'} — มอนสเตอร์ในแผนที่นั้นมีโอกาสดรอป 15% (MVP 100%)</span>`,
+          choices: fragsDone() ? [{ t: '🔔 มอบชิ้นส่วนทั้ง 3', cls: 'gold', fn: () => { S.mq = 2; AST.saveExp(); updateTracker(); showBanner('🔔 หอระฆังคีตาพิสุทธิ์เปิดแล้ว! (ประตูกลางเมือง)'); addChatLog('🔔 <b>[เควสหลัก]</b> ไปที่ <b>ประตูหอระฆัง</b> กลางเมือง แล้วปีนขึ้นสู่ยอดหอ', '#fde68a'); } }, { t: 'ปิด' }] : [{ t: '📜 อ่าน World Bible', fn: () => AST.openLore() }, { t: 'ปิด' }]
+        }));
+      } else if (S.mq === 2) {
+        AST.say(Object.assign({}, L, { text: '"ทุก 90 วินาที ค้อนบนเพดานจะทุบระฆังย่อย... ถ้าได้ยินเสียงเฟืองหมุนเร็วขึ้น <b>วิ่งไปหลังเสาหินซับเสียง</b> ทันที อย่าโง่ให้คลื่นนั่นล้างสมองเจ้าแบบพวกนักบวช"', choices: [{ t: '🔔 ไปหอระฆัง', cls: 'gold', fn: () => AST.enterTower() }, { t: 'ปิด' }] }));
+      } else {
+        AST.say(Object.assign({}, L, { text: S.ending ? `"${ENDINGS[S.ending].lyra}"` : '"ระฆังเงียบลงแล้ว... เจ้าจะเลือกอนาคตแบบไหนให้โลกใบนี้?"', choices: S.mq === 3 && !S.ending ? [{ t: '⚖️ ตัดสินชะตากรรมของ Grand Bell', cls: 'gold', fn: endingChoice }, { t: 'ปิด' }] : undefined }));
+      }
+    },
+
+    board() {
+      const d = daily();
+      const rows = DAILIES.map((q) => {
+        const done = d[q.k] >= q.need;
+        return `<div class="ast-row"><span>${q.label} <span class="ast-sub">(${Math.min(d[q.k], q.need)}/${q.need})</span></span>
+          ${d.claimed[q.k] ? '<span class="ast-sub">รับแล้ว ✅</span>' : `<button class="ro-btn ${done ? 'gold' : ''}" ${done ? '' : 'disabled'} onclick="AST.claimDaily('${q.k}')">+${fmt(q.z)} Z</button>`}</div>`;
+      }).join('');
+      openModal('📋 กระดานภารกิจรายวัน', `<div class="ast-panel">${rows}<div class="ast-sub">รีเซ็ตทุกวัน · รวมสูงสุด 40,000 Z/วัน ตามแผนเศรษฐกิจ (Faucet ถูกล็อกเพดาน)</div></div>`);
+    },
+
+    towerGate() {
+      if (S.mq < 2) {
+        AST.say({ who: 'ทหารยามนิกายสัตยประฆัง', icon: '🛡️', text: '"หอระฆังคีตาพิสุทธิ์เปิดให้เฉพาะผู้ศรัทธาที่ ‘ปรับเทียบ’ แล้วเท่านั้น"<br><span class="ast-sub">ต้องทำเควสหลักกับ Sister Lyra จนได้ชิ้นส่วนครบ 3 ชิ้น</span>' });
+      } else {
+        AST.say({ who: 'ประตูหอระฆัง', icon: '🔔', text: 'บานประตูทองเหลืองสั่นเบา ๆ ตามจังหวะหัวใจของหอคอย... เสียง B-flat ต่ำดังก้องจากด้านใน<br><span class="ast-sub">แนะนำเลเวล 70+ · ชั้น 1–3 มีเสียงระฆังล้างวิญญาณทุก 90 วินาที</span>', choices: [{ t: '🔔 เข้าสู่หอระฆัง', cls: 'gold', fn: () => AST.enterTower() }, { t: 'ยังก่อน' }] });
+      }
+    },
+
+    thomas() { thomasTalk(); },
+
+    // ----- หอระฆัง -----
+    earplug() {
+      AST.say({ who: 'แท่นแจก "จุกขี้ผึ้งหล่อตะกั่ว"', icon: '🕯️', text: 'ชามทองเหลืองบรรจุจุกอุดหูเคลือบตะกั่วจำนวนมาก ป้ายสลักเขียนว่า<br><i>"สำหรับผู้มีศรัทธาด้อย จงปิดกั้นหูของตน เพื่อมิให้วิญญาณแหลกสลายก่อนเวลาอันควร"</i>' });
+    },
+    gillead() {
+      if (AST.invCount('tuningKeyC')) { AST.say({ who: 'ร่างของกิลเลียด', icon: '💀', text: 'อดีตนายทะเบียนที่แขวนคอตายใต้ระเบียงกระจกสี... มือของเขาว่างเปล่าแล้ว' }); return; }
+      AST.say({ who: 'ร่างของกิลเลียด', icon: '💀', text: 'ในกำมือที่แข็งทื่อมี <b>คีย์ปรับเทียบระดับ C</b> และกระดาษจดบันทึก: <i>"คัดแยกพลเมืองตามค่าความบริสุทธิ์ของเสียงกระดูก... ข้าทนฟังไม่ไหวอีกแล้ว"</i>', choices: [{ t: '🗝️ หยิบ Tuning Key: C', cls: 'gold', fn: () => { addItemToInventory('tuningKeyC', 1); showBanner('🗝️ ได้รับ Tuning Key: C — ลิฟต์ขึ้นชั้น 2 ปลดล็อกแล้ว'); AST.saveExp(); } }] });
+    },
+    chairs() {
+      AST.say({ who: 'ห้องกระจกปิดตาย', icon: '🪑', text: 'เก้าอี้โลหะที่มีส้อมเสียงขนาดมหึมาตรึงอยู่ระดับขมับทั้งสองข้าง บนพื้นมีคราบเลือดแห้งกรังและเศษฟันที่หักจากแรงสั่นสะเทือนของกะโหลก...' });
+    },
+    waveform() {
+      const order = tri.order.map((n) => NOTE_NAMES[n]);
+      AST.say({ who: 'รอยขีดบนกำแพง (Waveform)', icon: '〰️', text: `นักโทษใช้เล็บขีดรอยคลื่นความถี่ไว้บนกำแพงด้วยเลือด:<br><span style="font:700 18px monospace;letter-spacing:2px">∿&nbsp;&nbsp;&nbsp;&nbsp;∿∿&nbsp;&nbsp;&nbsp;∿∿∿</span><br><i>"รากฐาน → สามขั้นใหญ่ → ห้าสมบูรณ์ ... จากเสียงต่ำสุดไปสูงสุด"</i><br><span class="ast-sub">เคาะส้อมเสียงทั้ง 3 เพื่อฟังระดับเสียง แล้วเคาะเรียงจากต่ำ → กลาง → สูง</span>` });
+    },
+    fork(npc) { strikeFork(npc); }
+  };
+  AST.talk = talk;
+
+  // ---------------------------------------------------------------- SIDE QUEST: The Bellmaker's Lament
+  function thomasTalk() {
+    const T = { who: 'Thomas — ช่างหล่อระฆัง', icon: '🔔' };
+    if (S.sq === 0) {
+      AST.say(Object.assign({}, T, {
+        text: '<i>(ชายชรานั่งกอดค้อนหักอยู่หน้าบ้าน)</i> "ลูกสาวข้า... <b>มีอา</b> ติดอยู่ในเหมืองตั้งแต่แผ่นดินไหวเมื่อปีก่อน ได้โปรดลงไปเก็บกู้ <b>ผลึกดวงใจ</b> ของนางกลับมาให้ข้าที"<br><span class="ast-sub">ลงเหมือง: กำจัดมอนสเตอร์ในหุบเขาทอง 5 ตัว</span>',
+        choices: [{ t: '⛏️ รับเควส: เสียงขับขานของบุตรีช่างระฆัง', cls: 'gold', fn: () => { S.sq = 1; S.sqKills = 0; AST.saveExp(); updateTracker(); showBanner('📜 รับเควสรอง: The Bellmaker\'s Lament'); } }, { t: 'ไม่ล่ะ' }]
+      }));
+    } else if (S.sq < 4) {
+      AST.say(Object.assign({}, T, { text: S.sq === 1 ? `"ลงไปลึกอีกหน่อย... (กำจัดแล้ว ${S.sqKills}/5)"` : '"เจ้าเจอนางแล้วใช่ไหม? นางยังร้องเพลงกล่อมอยู่หรือเปล่า..."' }));
+    } else {
+      const msg = { sever: 'บ้านของโทมัสปิดตายเงียบสนิท... ประตูถูกตอกตะปูจากด้านใน', cleanse: '"ข้าทิ้งค้อนตีอาวุธแล้ว ต่อไปนี้ข้าจะล้างคำสาปอุปกรณ์ให้เจ้าฟรีตลอดไป (รีโรลไม่เสีย Zeny)"', expose: 'โทมัสถูกจับไปขังแล้ว ผู้คุมเหมืองยกย่องเจ้าเป็น <b>ผู้พิทักษ์แห่งเหมือง</b> (ซื้อแร่ตีบวกลด 30%)', lost: 'โทมัสนั่งเหม่อมองปากเหมือง ระฆังในร่างลูกสาวระเบิดไปพร้อมกับความจริง...' };
+      AST.say(Object.assign({}, T, { text: msg[S.sqEnd] || '...', choices: S.sqEnd === 'cleanse' ? [{ t: '🎲 ล้างคำสาป (รีโรลฟรี)', cls: 'gold', fn: () => AST.openReroll() }, { t: 'ปิด' }] : undefined }));
+    }
+  }
+  function findDiary() {
+    addItemToInventory('bloodDiary', 1);
+    chain([
+      { who: 'บันทึกเปื้อนเลือดของมีอา', icon: '📕', text: '<i>"พ่อติดหนี้การพนัน... พวกเจ้าหนี้บีบให้พ่อสร้างระฆังพิเศษ คืนนั้นพ่อวางยาสลบข้า..."</i>' },
+      { who: 'บันทึกเปื้อนเลือดของมีอา', icon: '📕', text: '<i>"...แล้วหลอมระฆังทองเหลืองผสานเข้ากับหัวใจของข้า เพื่อสร้างผลึกเสียงสะท้อนความเจ็บปวดอันทรงคุณค่า"</i><br><b>ความจริงเปิดเผย: โทมัสไม่ได้สูญเสียลูกสาวจากอุบัติเหตุ</b>' }
+    ], () => {
+      S.sq = 3; AST.saveExp(); updateTracker();
+      const mia = spawnMonster('miaCryingBell');
+      mia.x = player.x + 3; mia.y = player.y - 1; mia.tx = mia.x; mia.ty = mia.y; mia.target = player;
+      monsters.push(mia);
+      showBanner('🔔 Mia, The Crying Bell ปรากฏตัว!');
+      AST.say({ who: 'Mia, The Crying Bell', icon: '🔔', text: '<i>(สัตว์ประหลาดโครงกระดูกผลึก ระฆังทองเหลืองฝังในช่องอก... นางไม่ได้โจมตีด้วยความแค้น แต่ส่งเสียงร้องเป็น "เพลงกล่อมเด็ก" ที่บิดเบี้ยว)</i><br><span class="ast-sub">ระวังคลื่นเพลงกล่อม (วงแหวน) ทุก 4 วินาที — ถอยออกจากรัศมี</span>' });
+    });
+  }
+  let miaChoiceOpen = false;
+  function miaChoice(m) {
+    if (miaChoiceOpen) return;
+    miaChoiceOpen = true;
+    m.frozenTimer = 999;
+    const finish = (end) => {
+      miaChoiceOpen = false; S.sq = 4; S.sqEnd = end; AST.saveExp(); updateTracker();
+      monsters = monsters.filter((x) => x !== m);
+      if (player.targetMonster === m) player.targetMonster = null;
+      const th = MAPS.morroc.npcs.find((n) => n.questNpc === 'thomas');
+      if (end === 'sever') {
+        addItemToInventory('miaHeartstone', 1);
+        const eq = giveEquip('heartstoneRequiem');
+        addChatLog(`🗡️ <b>[Bellmaker's Lament]</b> มีอาสลายไปอย่างสงบ... ได้รับ ❤️‍🔥 Mia's Heartstone → สร้าง <b>${esc(ITEMS_DB[eq.id].name)}</b> เข้ากระเป๋า`, '#fca5a5');
+        addChatLog('⚰️ คืนนั้น โทมัสกินยาพิษฆ่าตัวตายด้วยความละอาย ร้านของโทมัสปิดถาวร', '#94a3b8');
+        if (th) th.bubble = '(บ้านปิดตาย)';
+      } else if (end === 'cleanse') {
+        S.freeCleanse = true; giveEquip('lullabyTalisman');
+        addChatLog('🪬 <b>[Bellmaker\'s Lament]</b> ระฆังหลุดออกจากร่าง มีอากลายเป็นวิญญาณผลึกบริสุทธิ์และให้อภัยพ่อ — ได้รับ <b>Lullaby of the Depths</b> · โทมัสเปิดบริการล้างคำสาปฟรีตลอดเกม', '#86efac');
+        if (th) th.bubble = 'ข้าจะล้างคำสาปให้เจ้าฟรี';
+      } else if (end === 'expose') {
+        S.mineGuardian = true;
+        addChatLog('⚖️ <b>[Bellmaker\'s Lament]</b> นำหลักฐานแจ้งผู้คุมเหมือง — ได้ตำแหน่ง <b>ผู้พิทักษ์แห่งเหมือง</b> ซื้อแร่ตีบวกลด 30% · ปลดล็อกการสืบสวนเครือข่ายค้ามนุษย์ของเจ้าหนี้', '#fde68a');
+        if (th) th.bubble = '(ถูกจับไปขัง)';
+      } else {
+        player.hp = Math.max(1, player.hp - Math.floor(player.maxHp * 0.3));
+        addChatLog('💥 ระฆังในร่างมีอาระเบิด! เจ้าเลือกไม่ทัน...', '#f87171');
+        if (typeof triggerScreenShake === 'function') triggerScreenShake(16, 0.4);
+        if (th) th.bubble = '...';
+      }
+      saveGameProgress(); updateAllUI();
+    };
+    AST.say({
+      who: 'Mia, The Crying Bell', icon: '🔔',
+      text: '<i>มีอาล้มลง ระฆังในร่างเริ่มสั่นสะเทือนจะระเบิด!</i> เจ้ามีเวลา 30 วินาทีในการตัดสินใจ',
+      choices: [
+        { t: '🗡️ A: ดับเสียงทรมาน (Sever the Chord)', fn: () => finish('sever') },
+        { t: '🎵 B: ขับกล่อมและชำระล้าง (Harmonic Cleansing)', cls: 'primary', fn: () => finish('cleanse') },
+        { t: '⚖️ C: ตีแผ่ความจริง (Expose the Guilt)', cls: 'gold', fn: () => finish('expose') }
+      ],
+      timer: { sec: 30, onTimeout: () => finish('lost') }
+    });
+  }
+
+  // ---------------------------------------------------------------- MONSTERS (หอระฆัง + มีอา)
+  Object.assign(MONSTER_TEMPLATES, {
+    thrall: { id: 'thrall', name: 'Dissonant Thrall', modelType: 'thrall', level: 72, hp: 42000, atk: 210, def: 42, flee: 60, hit: 150, exp: 2600, jexp: 2000, zeny: 900, elem: 'Ghost', race: 'Demi-Human', color: '#a5b4fc', size: 22, aggro: true, drops: [{ id: 'awakeningEssence', chance: 0.4 }, { id: 'whitePotion', chance: 0.3 }] },
+    automaton: { id: 'automaton', name: 'Automaton Choir', modelType: 'automaton', level: 82, hp: 64000, atk: 250, def: 55, flee: 70, hit: 170, exp: 3600, jexp: 2800, zeny: 1400, elem: 'Holy', race: 'Formless', color: '#fbbf24', size: 24, aggro: true, drops: [{ id: 'awakeningEssence', chance: 0.5 }, { id: 'abyssCore', chance: 0.15 }] },
+    aurelius: { id: 'aurelius', name: '🔔 High Patriarch Aurelius [MVP]', modelType: 'aurelius', level: 110, hp: 1000000, atk: 380, def: 70, flee: 110, hit: 240, exp: 30000, jexp: 24000, zeny: 40000, elem: 'Holy', race: 'Demi-Human MVP', color: '#fde047', size: 40, mvp: true, aggro: true, drops: [{ id: 'awakeningEssence', chance: 1 }] },
+    miaCryingBell: { id: 'miaCryingBell', name: '🔔 Mia, The Crying Bell', modelType: 'cryingBell', level: 40, hp: 80000, atk: 120, def: 25, flee: 40, hit: 110, exp: 4000, jexp: 3000, zeny: 0, elem: 'Ghost', race: 'Undead', color: '#d6d3d1', size: 26, mvp: false, aggro: true, drops: [] }
+  });
+
+  // ป้องกันมีอาตาย / Aurelius รับดาเมจ x2 ตอนหัวใจเปิด
+  const _origApply = window.applyDamageToMonster;
+  window.applyDamageToMonster = function (m, dmg) {
+    const args = Array.from(arguments);
+    if (m && m.typeId === 'aurelius' && boss.exposedUntil > performance.now()) args[1] = Math.floor(dmg * 2);
+    if (m && m.typeId === 'miaCryingBell' && m.hp - args[1] <= m.maxHp * 0.1) {
+      m.hp = Math.floor(m.maxHp * 0.1);
+      spawnFloatingText(`${args[1]}`, m.x, m.y, '#fff', 14);
+      miaChoice(m);
+      return;
+    }
+    return _origApply.apply(this, args);
+  };
+
+  // ---------------------------------------------------------------- MAPS: GRAND BELL TOWER
+  const towerMap = (id, name, tiles, sky, props, npcs, spawns, portal, portal2) => {
+    const m = {
+      id, name, size: 26, bg: sky[0], skyTop: sky[0], skyHorizon: sky[1], tileBase: tiles[0], tileAlt: tiles[1],
+      waterTiles: [], props, portal, portal2, npcs, spawns, tower: true
+    };
+    m._expandedReady = true; m.waterSet = new Set(); m.tileDecor = {};
+    return m;
+  };
+  const baffles = (pts) => pts.map(([x, y]) => ({ type: 'baffle', x, y }));
+  const BAF = [[8, 8], [17, 8], [8, 17], [17, 17], [12.5, 6], [12.5, 19]];
+  MAPS.bell_1 = towerMap('bell_1', '🔔 ชั้น 1: ลานสยบเสียง (The Narthex of Submission)', ['#d9d4c3', '#cdc7b4'], ['#1e1b2e', '#a8a29e'],
+    baffles(BAF).concat([{ type: 'bellSmall', x: 12.5, y: 12.5 }, { type: 'torch', x: 6, y: 12 }, { type: 'torch', x: 19, y: 12 }]),
+    [{ name: 'แท่นแจกจุกอุดหู', role: 'quest', questNpc: 'earplug', model: 'merchant', x: 9, y: 14, bubble: 'จุกขี้ผึ้งหล่อตะกั่ว' },
+      { name: 'ร่างของกิลเลียด', role: 'quest', questNpc: 'gillead', model: 'smith', x: 18, y: 15, bubble: '(แขวนคอใต้ระเบียงกระจกสี)' }],
+    [{ type: 'thrall', count: 6 }], { x: 3, y: 13, to: 'prontera', label: '<- ออกจากหอระฆัง' }, { x: 22, y: 13, to: 'bell_2', label: 'ลิฟต์ไฮดรอลิก -> ชั้น 2' });
+  MAPS.bell_2 = towerMap('bell_2', '🔔 ชั้น 2: โรงงานกลั่นความถี่และคุกไร้คลื่น', ['#4a423b', '#3f3832'], ['#1c1410', '#7c2d12'],
+    baffles(BAF).concat([{ type: 'bellSmall', x: 12.5, y: 12.5 }, { type: 'torch', x: 5, y: 5 }, { type: 'torch', x: 20, y: 20 }]),
+    [{ name: 'ห้องกระจกปิดตาย', role: 'quest', questNpc: 'chairs', model: 'smith', x: 6, y: 18, bubble: '(เก้าอี้ปรับความถี่)' }],
+    [{ type: 'thrall', count: 5 }, { type: 'automaton', count: 3 }], { x: 3, y: 13, to: 'bell_1', label: '<- ชั้น 1' }, { x: 22, y: 13, to: 'bell_3', label: '-> ชั้น 3' });
+  MAPS.bell_3 = towerMap('bell_3', '🔔 ชั้น 3: มหาวิหารบทเพลงนิรันดร์', ['#4e3d5e', '#433552'], ['#120a1c', '#6b21a8'],
+    baffles(BAF).concat([{ type: 'bellSmall', x: 12.5, y: 12.5 }]),
+    [{ name: 'รอยขีดบนกำแพง', role: 'quest', questNpc: 'waveform', model: 'smith', x: 12, y: 21, bubble: '∿ ∿∿ ∿∿∿' },
+      { name: 'ส้อมเสียง I', role: 'quest', questNpc: 'fork', fork: 0, model: 'valkyrie', x: 7, y: 10, bubble: '🔔' },
+      { name: 'ส้อมเสียง II', role: 'quest', questNpc: 'fork', fork: 1, model: 'valkyrie', x: 18, y: 10, bubble: '🔔' },
+      { name: 'ส้อมเสียง III', role: 'quest', questNpc: 'fork', fork: 2, model: 'valkyrie', x: 12.5, y: 4, bubble: '🔔' }],
+    [{ type: 'automaton', count: 6 }], { x: 3, y: 13, to: 'bell_2', label: '<- ชั้น 2' }, { x: 22, y: 13, to: 'bell_4', label: 'ประตูสามคอร์ด -> ยอดหอ' });
+  MAPS.bell_4 = towerMap('bell_4', '🔔 ชั้น 4: หอระฆังปฐมกาล (The Apex Spire)', ['#2b2541', '#241f38'], ['#0b0716', '#fbbf24'],
+    [{ type: 'grandBell', x: 12.5, y: 8 }, { type: 'torch', x: 6, y: 6 }, { type: 'torch', x: 19, y: 6 }, { type: 'torch', x: 6, y: 19 }, { type: 'torch', x: 19, y: 19 }],
+    [], [{ type: 'aurelius', count: 1 }], { x: 3, y: 13, to: 'bell_3', label: '<- ชั้น 3' }, null);
+
+  MAPS.bell_3.npcs.forEach((n) => { if (n.questNpc === 'fork') n.note = n.fork; });
+
+  // ล็อกประตู/ลิฟต์
+  let lastBlockMsg = 0;
+  const _origChange = window.changeMap;
+  window.changeMap = function (to) {
+    const from = currentMapId;
+    const block = (msg) => {
+      if (performance.now() - lastBlockMsg > 1500) { showBanner(msg); lastBlockMsg = performance.now(); }
+      const cx = (MAPS[from] && MAPS[from].size || 26) / 2;
+      player.x += (cx - player.x) * 0.15; player.y += (cx - player.y) * 0.15; player.tx = player.x; player.ty = player.y;
+    };
+    if (to === 'bell_1' && from !== 'bell_2' && S.mq < 2) return block('🔒 หอระฆังยังไม่เปิด (ทำเควสกับ Sister Lyra)');
+    if (to === 'bell_2' && from === 'bell_1' && !AST.invCount('tuningKeyC')) return block('🔒 ลิฟต์ล็อก: ต้องใช้ Tuning Key: C (หาจากร่างของกิลเลียด)');
+    if (to === 'bell_4' && from === 'bell_3' && !S.triTone) return block('🔒 ประตูสามคอร์ดยังปิด: เคาะส้อมเสียงให้เป็นคอร์ด');
+    const r = _origChange.apply(this, arguments);
+    onEnterMap(to);
+    return r;
+  };
+  AST.enterTower = () => { if (S.mq < 2) { showBanner('🔒 หอระฆังยังไม่เปิด'); return; } window.changeMap('bell_1'); };
+
+  // ---------------------------------------------------------------- DUNGEON RUNTIME
+  const D = { chimeAt: 0, warnShown: false, deafUntil: 0, vents: [], ventHit: 0, shock: null };
+  AST.isDeaf = () => performance.now() < D.deafUntil;
+  const boss = { phase: 0, t: 0, slash: null, rings: [], beamAng: 0, beamTick: 0, collapse: null, shockAt: 0, exposedUntil: 0, fork: null, intro: false, summoned: false };
+  AST.boss = boss;
+  const tri = { order: [0, 1, 2], seq: [] };
+  const NOTE_FREQ = [261.63, 329.63, 392.0];
+  const NOTE_NAMES = ['Root (C)', 'Major Third (E)', 'Perfect Fifth (G)'];
+
+  function onEnterMap(id) {
+    const m = MAPS[id]; if (!m) return;
+    if (m.tower) {
+      groundDrops = []; floatingTexts = [];
+      player.x = 6; player.y = 13; player.tx = 6; player.ty = 13;
+      D.chimeAt = performance.now() + 45000; D.warnShown = false;
+      if (id === 'bell_2') D.vents = [[10, 10], [15, 10], [10, 15], [15, 15], [12.5, 8], [12.5, 17], [7, 12.5], [18, 12.5]].map(([x, y], i) => ({ x, y, ph: i * 0.25 }));
+      if (id === 'bell_3') { tri.seq = []; const idx = [0, 1, 2].sort(() => Math.random() - 0.5); m.npcs.filter((n) => n.questNpc === 'fork').forEach((n, i) => { n.note = idx[i]; }); tri.order = [0, 1, 2]; }
+      if (id === 'bell_4') startBoss();
+      addChatLog(`🔔 <i>เสียง B-flat ต่ำดังก้องตลอดเวลา... ทุกย่างก้าวสะท้อนกังวาน</i>`, '#a5b4fc');
+    }
+    $('astChime').hidden = !(m.tower && id !== 'bell_4');
+    updateTracker();
+  }
+
+  function hurt(pct, label, color = '#f87171') {
+    const dmg = Math.floor(player.maxHp * pct);
+    player.hp -= dmg;
+    spawnFloatingText(`${label} -${dmg}`, player.x, player.y - 0.3, color, 15, true);
+    if (typeof triggerScreenShake === 'function') triggerScreenShake(8, 0.2);
+    if (player.hp <= 0) {
+      player.hp = Math.floor(player.maxHp * 0.5);
+      addChatLog(`💀 พ่ายแพ้ให้กับ ${label}! ถูกส่งกลับเมือง`, '#f87171');
+      window.changeMap('prontera');
+    }
+  }
+
+  function inSoundShadow() {
+    const m = MAPS[currentMapId]; const c = m.size / 2;
+    return (m.props || []).some((p) => {
+      if (p.type !== 'baffle') return false;
+      const vx = player.x - p.x, vy = player.y - p.y, dx = p.x - c, dy = p.y - c;
+      const vl = Math.hypot(vx, vy), dl = Math.hypot(dx, dy) || 1;
+      return vl < 2.0 && (vx * dx + vy * dy) / ((vl || 1) * dl) > 0.3;
+    });
+  }
+
+  // ---- Tri-Tone Seal ----
+  function strikeFork(npc) {
+    const note = npc.note;
+    AST.tone(NOTE_FREQ[note], 1.2, 'sine', 0.12); AST.tone(NOTE_FREQ[note] * 2, 1.0, 'sine', 0.03);
+    spawnSkillEffect('magicCircle', npc.x, npc.y, 1.2, '#fde047', 0.6);
+    if (S.triTone) { showBanner('ประตูสามคอร์ดเปิดอยู่แล้ว'); return; }
+    tri.seq.push(note);
+    const i = tri.seq.length - 1;
+    if (tri.seq[i] !== tri.order[i]) {
+      tri.seq = [];
+      hurt(0.1, 'คอร์ดเพี้ยน!', '#c084fc');
+      showBanner('❌ คอร์ดเพี้ยน! เริ่มใหม่ (ต่ำ → กลาง → สูง)');
+      return;
+    }
+    spawnFloatingText(`♪ ${i + 1}/3`, npc.x, npc.y - 0.5, '#fde68a', 14);
+    if (tri.seq.length === 3) {
+      S.triTone = true; AST.saveExp();
+      AST.chord(NOTE_FREQ, 2.0, 'triangle', 0.08);
+      showBanner('🎼 Root - Major Third - Perfect Fifth! ประตูสามคอร์ดเปิดแล้ว');
+      addChatLog('🎼 <b>The Tri-Tone Seal</b> ปลดผนึก — ทางขึ้นยอดหอเปิดแล้ว (ประตูขวา)', '#fde68a');
+    }
+  }
+
+  // ---- Boss: High Patriarch Aurelius ----
+  function startBoss() {
+    Object.assign(boss, { phase: 1, t: 0, slash: null, rings: [], beamAng: 0, collapse: null, shockAt: 0, exposedUntil: 0, fork: null, summoned: false, nextSlash: 3, nextRing: 6, nextCollapse: 6 });
+    const a = monsters.find((m) => m.typeId === 'aurelius');
+    if (a) { a.x = 12.5; a.y = 10; a.tx = a.x; a.ty = a.y; a.frozenTimer = 6; }
+    chain([
+      { who: 'High Patriarch Aurelius', icon: '🎭', text: '<i>(ออเรเลียสค่อย ๆ ลืมตาขึ้นจากใต้หน้ากากทองคำ เสียงของเขาไม่ได้ออกมาจากปาก แต่ดังก้องออกมาจากระฆังยักษ์ด้านบน)</i>' },
+      { who: 'High Patriarch Aurelius', icon: '🎭', text: '"เจ้าได้ยินไหม... เสียงความเงียบที่น่ารังเกียจในใจของเจ้า? ความเงียบที่เต็มไปด้วยความสงสัย ความเห็นแก่ตัว และความสับสนอลหม่าน มนุษย์เราทนทุกข์มาสามร้อยปีเพียงเพราะเราเปล่งเสียงไม่พร้อมกัน..."' },
+      { who: 'High Patriarch Aurelius', icon: '🎭', text: '"อย่ากลัวไปเลยเด็กน้อย ข้าจะไม่ฆ่าเจ้า... ข้าเพียงแค่จะจัดระเบียบกระดูกทุกชิ้น เส้นเลือดทุกสาย และเจตจำนงของเจ้าใหม่ ให้กลายเป็นตัวโน้ตที่สมบูรณ์แบบในบทเพลงสรรเสริญพระองค์... <b>จงร่วมประสานเสียงเสียเถิด!</b>"' }
+    ], () => { showBanner('⚔️ เฟส 1: Adagio — หลบคลื่นดาบเสียงและวงแหวนค้อน'); });
+  }
+  function onAureliusDefeated() {
+    boss.phase = 0;
+    giveEquip('clapperOfAurelius');
+    addItemToInventory('matSingingCore', 4); addItemToInventory('astralDust', 10);
+    addChatLog('🏆 <b>High Patriarch Aurelius</b> ถูกปราบ! ได้รับ 🔨 Clapper of Aurelius, 🎵 Singing Core x4, ✨ Astral Dust x10', '#fde68a');
+    if (S.mq < 3) S.mq = 3;
+    AST.saveExp(); updateTracker();
+    setTimeout(endingChoice, 1600);
+  }
+  const ENDINGS = {
+    harmony: { name: 'Enforced Harmony', title: 'ผู้ประสานเสียงสวรรค์', item: 'harmonyCrown', text: 'เจ้าตีระฆังด้วยมือตัวเอง... คลื่นจิตวิญญาณทุกดวงกลายเป็นเสียงเดียว ไร้สงคราม ไร้ความขัดแย้ง — แต่ไม่มีใครเลือกอะไรได้อีกแล้ว', lyra: 'เจ้าทำให้โลกเงียบสงบ... แต่ข้าไม่ได้ยินเสียงหัวใจของใครเลย แม้แต่ของเจ้า' },
+    silence: { name: 'Absolute Silence', title: 'ผู้นำความเงียบ', item: 'silenceCloak', text: 'เจ้าระเบิดแกนไอเคอร์ทั้งหมด... เวทมนตร์หายไป โลกกลายเป็นโลกธรรมดา ทุกคนเท่าเทียมกันในความเงียบ', lyra: 'ครั้งแรกในชีวิต... ข้าไม่ได้ยินเสียงกรีดร้องในหัวอีกแล้ว ขอบใจนะ' },
+    chaos: { name: 'The Resonant Chaos', title: 'ผู้ปลดปล่อยคลื่นอิสระ', item: 'chaosRing', text: 'เจ้าปล่อยคลื่นเสียงให้เป็นอิสระ... โลกเต็มไปด้วยภัยพิบัติและเวทมนตร์ที่ไร้การควบคุม แต่วิวัฒนาการยังดำเนินต่อไป และใต้พิภพ ‘คลื่นรบกวนโบราณ’ เริ่มตื่นขึ้น...', lyra: 'โลกยังส่งเสียงดังอึกทึก... แต่อย่างน้อยทุกเสียงก็เป็นของมันเอง' }
+  };
+  function endingChoice() {
+    if (S.ending) return;
+    AST.say({
+      who: 'The Grand Bell', icon: '🔔',
+      text: 'ระฆังขนาดเท่าปราสาทที่สร้างจากกระดูกเทพเอเวียมสั่นสะเทือนอยู่ตรงหน้า... ชะตากรรมของเอเธลการ์ดอยู่ในมือเจ้า',
+      choices: Object.keys(ENDINGS).map((k) => ({ t: `${k === 'harmony' ? '🛐' : k === 'silence' ? '🤫' : '🌪️'} ${ENDINGS[k].name}`, cls: k === 'chaos' ? 'gold' : '', fn: () => chooseEnding(k) }))
+    });
+  }
+  function chooseEnding(k) {
+    const e = ENDINGS[k];
+    S.ending = k; S.mq = 4; S.title = e.title; AST.saveExp();
+    giveEquip(e.item);
+    chain([{ who: `ฉากจบ: ${e.name}`, icon: '📜', text: `${e.text}<br><br><b>ได้รับ:</b> ${ITEMS_DB[e.item].icon} ${esc(ITEMS_DB[e.item].name)} · ตำแหน่ง <b>"${e.title}"</b>` }]);
+    addChatLog(`📜 <b>[ฉากจบ]</b> ${e.name} — ตำแหน่ง "${e.title}"`, '#fde68a');
+    showBanner(`🏆 ${e.name}`);
+    saveGameProgress(); updateAllUI(); updateTracker();
+  }
+
+  // ---------------------------------------------------------------- UPDATE LOOP HOOK
+  const _origUpdate = window.updateGame;
+  window.updateGame = function (dt) {
+    const r = _origUpdate.apply(this, arguments);
+    try { tick(dt); } catch (e) { console.error(e); }
+    return r;
+  };
+  function tick(dt) {
+    const now = performance.now();
+    const map = MAPS[currentMapId];
+    if (!map) return;
+    // มีอา: คลื่นเพลงกล่อม
+    monsters.forEach((m) => {
+      if (m.typeId !== 'miaCryingBell' || m.frozenTimer > 0) return;
+      m._pulse = (m._pulse || 0) + dt;
+      if (m._pulse > 4) {
+        m._pulse = 0; m._ring = 0.01; AST.tone(587, 0.5, 'sine', 0.05); AST.tone(440, 0.6, 'sine', 0.04, 0.25);
+      }
+      if (m._ring) {
+        const before = m._ring; m._ring += dt * 3;
+        const d = Math.hypot(player.x - m.x, player.y - m.y);
+        if (d >= before && d < m._ring && d < 4) hurt(0.06, '🎵 เพลงกล่อม', '#f9a8d4');
+        if (m._ring > 4) m._ring = 0;
+      }
+    });
+    if (!map.tower) return;
+
+    // Purging Chimes (ชั้น 1–3)
+    if (currentMapId !== 'bell_4') {
+      const left = D.chimeAt - now;
+      const el = $('astChime');
+      if (el) el.innerHTML = left > 5000 ? `🔔 Purging Chime: <b>${Math.ceil(left / 1000)}s</b>` : `⚠️ ค้อนเริ่มง้าง! หลบหลังเสาหินซับเสียง <b>${Math.max(0, left / 1000).toFixed(1)}s</b>`;
+      if (el) el.classList.toggle('warn', left <= 5000);
+      if (left <= 5000 && !D.warnShown) { D.warnShown = true; showBanner('⚠️ เสียงเฟืองหมุนเร็วขึ้น! วิ่งไปหลัง "เสาหินซับเสียง"!'); }
+      if (left <= 5000 && left > 0 && Math.floor(left / 500) !== D._tk) { D._tk = Math.floor(left / 500); AST.tone(200 + (5000 - left) / 8, 0.08, 'square', 0.03); }
+      if (left <= 0) {
+        D.chimeAt = now + 90000; D.warnShown = false;
+        D.shock = { t: 0 };
+        AST.tone(116.5, 2.2, 'sawtooth', 0.09); AST.tone(233, 2.0, 'triangle', 0.06);
+        if (typeof triggerScreenShake === 'function') triggerScreenShake(14, 0.5);
+        if (inSoundShadow()) {
+          spawnFloatingText('🛡️ Sound Shadow!', player.x, player.y - 0.5, '#86efac', 15, true);
+          addChatLog('🛡️ อยู่ในเงาเสียง ปลอดภัย! มองเห็นจุดอ่อนของศัตรู', '#86efac');
+        } else {
+          hurt(0.8, '🔔 THE PURGING CHORD', '#a5b4fc');
+          D.deafUntil = now + 5000;
+          addChatLog('🔇 ติดสถานะ <b>Soul-Deafness</b> 5 วินาที (ใช้สกิลไม่ได้)', '#a5b4fc');
+        }
+        monsters.forEach((m) => { m.frozenTimer = Math.max(m.frozenTimer || 0, 3); }); // ศัตรูหยุดนิ่งเพื่อรับการ "ล้างจิต"
+      }
+    }
+    if (D.shock) { D.shock.t += dt; if (D.shock.t > 1.2) D.shock = null; }
+
+    // ชั้น 2: Steam Vents เป็นจังหวะเมโทรนอม
+    if (currentMapId === 'bell_2') {
+      const beat = (now / 1000) % 2;
+      D.vents.forEach((v) => {
+        const p = ((now / 1000 + v.ph) % 2);
+        v.active = p > 1.4;
+        if (v.active && Math.hypot(player.x - v.x, player.y - v.y) < 0.8 && now - D.ventHit > 700) {
+          D.ventHit = now; hurt(0.07, '♨️ Steam Vent', '#fdba74'); D.deafUntil = Math.max(D.deafUntil, now + 2000);
+        }
+      });
+      if (beat < dt) AST.tone(1200, 0.03, 'square', 0.015);
+    }
+
+    // ชั้น 4: Boss
+    if (currentMapId === 'bell_4' && boss.phase > 0) bossTick(dt, now);
+  }
+
+  function bossTick(dt, now) {
+    const a = monsters.find((m) => m.typeId === 'aurelius');
+    if (!a) return;
+    if (a.frozenTimer > 0 && a.frozenTimer < 900) return; // ช่วงคัตซีน
+    boss.t += dt;
+    const ratio = a.hp / a.maxHp;
+    const newPhase = Math.max(boss.phase, ratio > 0.66 ? 1 : ratio > 0.33 ? 2 : 3); // เฟสไม่ย้อนกลับ
+    if (newPhase !== boss.phase) {
+      boss.phase = newPhase;
+      if (newPhase === 2 && !boss.summoned) {
+        boss.summoned = true;
+        showBanner('⚔️ เฟส 2: Crescendo — เลเซอร์ความถี่ + พื้นถล่ม ยืนบนแผ่นหินสีฟ้า!');
+        addChatLog('🎭 <b>Aurelius:</b> "ประสานเสียง! คณะนักร้องแห่งพระองค์ จงขับขาน!"', '#fde68a');
+        for (let i = 0; i < 3; i++) { const s = spawnMonster('automaton'); s.x = 12.5 + Math.cos(i * 2.1) * 5; s.y = 12 + Math.sin(i * 2.1) * 5; s.tx = s.x; s.ty = s.y; s.target = player; monsters.push(s); }
+        boss.nextCollapse = boss.t + 4;
+      }
+      if (newPhase === 3) {
+        if (!boss.summoned) boss.summoned = true;
+        showBanner('⚔️ เฟส 3: Dissonant Requiem — ใช้ "ส้อมเสียงยักษ์" กลางลาน สร้างม่านกันคลื่น!');
+        addChatLog('🎭 <b>Aurelius:</b> "ถ้าเจ้าไม่ยอมร้อง... ข้าจะเป็นเสียงนั้นเอง!" <i>(ร่างเริ่มแตกเป็นสะเก็ดผลึก)</i>', '#fde68a');
+        boss.fork = { x: 12.5, y: 15.5 }; boss.collapse = null;
+        boss.shockAt = boss.t + 3;
+      }
+    }
+    const P = { x: player.x, y: player.y };
+    // Sonic Slash (ทุกเฟส): เส้นเตือน 0.9 วิ
+    if (boss.t >= boss.nextSlash) {
+      boss.nextSlash = boss.t + (boss.phase === 1 ? 3.2 : 4.2);
+      const ang = Math.atan2(P.y - a.y, P.x - a.x);
+      boss.slash = { x: a.x, y: a.y, ang, t: 0 };
+    }
+    if (boss.slash) {
+      boss.slash.t += dt;
+      if (boss.slash.t >= 0.9 && !boss.slash.done) {
+        boss.slash.done = true; AST.tone(1600, 0.25, 'sawtooth', 0.05, 0, 400);
+        const s = boss.slash; const dx = P.x - s.x, dy = P.y - s.y;
+        const along = dx * Math.cos(s.ang) + dy * Math.sin(s.ang); const perp = Math.abs(-dx * Math.sin(s.ang) + dy * Math.cos(s.ang));
+        if (along > 0 && along < 10 && perp < 0.7) hurt(0.18, '⚔️ Sonic Slash');
+      }
+      if (boss.slash.t > 1.2) boss.slash = null;
+    }
+    if (boss.phase === 1 && boss.t >= boss.nextRing) {
+      boss.nextRing = boss.t + 6; boss.rings.push({ x: a.x, y: a.y, r: 0, hit: false }); AST.tone(98, 0.8, 'triangle', 0.08);
+    }
+    boss.rings.forEach((g) => {
+      const before = g.r; g.r += dt * 6;
+      const d = Math.hypot(P.x - g.x, P.y - g.y);
+      if (!g.hit && d >= before - 0.3 && d < g.r + 0.3) { g.hit = true; hurt(0.1, '🔔 Hammer Ring'); }
+    });
+    boss.rings = boss.rings.filter((g) => g.r < 11);
+
+    if (boss.phase === 2) {
+      boss.beamAng += dt * 0.9;
+      boss.beamTick -= dt;
+      const dx = P.x - a.x, dy = P.y - a.y;
+      const along = dx * Math.cos(boss.beamAng) + dy * Math.sin(boss.beamAng); const perp = Math.abs(-dx * Math.sin(boss.beamAng) + dy * Math.cos(boss.beamAng));
+      if (along > 0 && along < 11 && perp < 0.55 && boss.beamTick <= 0) { boss.beamTick = 0.5; hurt(0.06, '✨ Frequency Laser', '#fde047'); }
+      if (boss.t >= boss.nextCollapse && !boss.collapse) {
+        const safe = [];
+        for (let i = 0; i < 6; i++) safe.push({ x: 12.5 + Math.cos(i * 1.047 + boss.t) * 4.5, y: 12.5 + Math.sin(i * 1.047 + boss.t) * 4.5 });
+        boss.collapse = { t: 0, safe };
+        showBanner('⚠️ พื้นกำลังถล่ม! ยืนบนแผ่นหินสีฟ้า');
+      }
+      if (boss.collapse) {
+        boss.collapse.t += dt;
+        if (boss.collapse.t >= 2.5 && !boss.collapse.done) {
+          boss.collapse.done = true;
+          const ok = boss.collapse.safe.some((s) => Math.hypot(P.x - s.x, P.y - s.y) < 0.9);
+          if (!ok) hurt(0.35, '🕳️ พื้นถล่ม'); else spawnFloatingText('✅ ปลอดภัย', P.x, P.y - 0.4, '#86efac', 13);
+        }
+        if (boss.collapse.t > 3) { boss.collapse = null; boss.nextCollapse = boss.t + 9; }
+      }
+    }
+    if (boss.phase === 3) {
+      if (boss.t >= boss.shockAt - 1.5 && !boss.shockWarn) { boss.shockWarn = true; showBanner('⚠️ คลื่นสั่นสะเทือนกำลังมา! ไปยืนใกล้ส้อมเสียงยักษ์'); AST.tone(80, 1.5, 'sawtooth', 0.06, 0, 200); }
+      if (boss.t >= boss.shockAt) {
+        boss.shockAt = boss.t + 6; boss.shockWarn = false;
+        D.shock = { t: 0 };
+        const shielded = boss.fork && Math.hypot(P.x - boss.fork.x, P.y - boss.fork.y) < 1.8;
+        hurt(shielded ? 0.09 : 0.45, shielded ? '🛡️ ม่านเสียงป้องกัน' : '💥 Dissonant Shockwave', shielded ? '#86efac' : '#f87171');
+        boss.exposedUntil = performance.now() + 3000;
+        spawnFloatingText('💎 หัวใจผลึกเปิดออก! ดาเมจ x2', a.x, a.y - 1, '#fde68a', 15, true);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- DRAW HOOKS
+  const _origDrawFx = window.drawSkillEffects;
+  window.drawSkillEffects = function (time) {
+    _origDrawFx.apply(this, arguments);
+    try { drawWorld(time); } catch (e) {}
+  };
+  const W = (x, y) => worldToScreen(x, y);
+  const ell = (x, y, rx, fill, stroke, lw = 2) => {
+    const s = W(x, y); ctx.beginPath(); ctx.ellipse(s.x, s.y, rx * TILE_W * 0.5, rx * TILE_H * 0.5, 0, 0, Math.PI * 2);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  };
+  function drawWorld(time) {
+    const map = MAPS[currentMapId]; if (!map) return;
+    ctx.save();
+    monsters.forEach((m) => { if (m.typeId === 'miaCryingBell' && m._ring) ell(m.x, m.y, m._ring, null, `rgba(249,168,212,${1 - m._ring / 4})`, 3); });
+    if (map.tower) {
+      // เงาเสียง (แสดงเด่นเมื่อใกล้ถึงเวลา)
+      if (currentMapId !== 'bell_4') {
+        const left = D.chimeAt - performance.now();
+        const alpha = left < 5000 ? 0.35 + 0.2 * Math.sin(time * 0.02) : 0.1;
+        const c = map.size / 2;
+        (map.props || []).filter((p) => p.type === 'baffle').forEach((p) => {
+          const dx = p.x - c, dy = p.y - c, dl = Math.hypot(dx, dy) || 1;
+          ell(p.x + dx / dl * 1.1, p.y + dy / dl * 1.1, 1.1, `rgba(74,222,128,${alpha})`, null);
+        });
+      }
+      if (D.shock) ell(map.size / 2, map.size / 2, D.shock.t * 16, null, `rgba(165,180,252,${1 - D.shock.t / 1.2})`, 6);
+      if (currentMapId === 'bell_2') D.vents.forEach((v) => {
+        const p = ((performance.now() / 1000 + v.ph) % 2);
+        ell(v.x, v.y, 0.55, v.active ? 'rgba(254,215,170,.75)' : `rgba(234,88,12,${0.15 + p * 0.2})`, '#7c2d12', 1.5);
+        if (v.active) { const s = W(v.x, v.y); ctx.fillStyle = 'rgba(241,245,249,.55)'; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(s.x + Math.sin(time * 0.01 + i) * 6, s.y - 12 - i * 12 - (time * 0.05 % 12), 7 + i * 2, 0, 7); ctx.fill(); } }
+      });
+      if (currentMapId === 'bell_4' && boss.phase > 0) {
+        const a = monsters.find((m) => m.typeId === 'aurelius');
+        if (boss.slash) {
+          const s = boss.slash; const p0 = W(s.x, s.y), p1 = W(s.x + Math.cos(s.ang) * 10, s.y + Math.sin(s.ang) * 10);
+          ctx.strokeStyle = s.t < 0.9 ? `rgba(248,113,113,${0.25 + s.t * 0.5})` : 'rgba(255,255,255,.95)'; ctx.lineWidth = s.t < 0.9 ? 18 : 10; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+        }
+        boss.rings.forEach((g) => ell(g.x, g.y, g.r, null, 'rgba(253,224,71,.8)', 5));
+        if (boss.phase === 2 && a) {
+          const p0 = W(a.x, a.y), p1 = W(a.x + Math.cos(boss.beamAng) * 11, a.y + Math.sin(boss.beamAng) * 11);
+          ctx.strokeStyle = 'rgba(253,224,71,.85)'; ctx.lineWidth = 9; ctx.shadowColor = '#fde047'; ctx.shadowBlur = 16;
+          ctx.beginPath(); ctx.moveTo(p0.x, p0.y - 40); ctx.lineTo(p1.x, p1.y); ctx.stroke(); ctx.shadowBlur = 0;
+        }
+        if (boss.collapse) {
+          ell(12.5, 12.5, 11, `rgba(0,0,0,${Math.min(0.5, boss.collapse.t / 5)})`, null);
+          boss.collapse.safe.forEach((s) => ell(s.x, s.y, 0.9, 'rgba(56,189,248,.55)', '#7dd3fc', 2));
+        }
+        if (boss.fork) { ell(boss.fork.x, boss.fork.y, 1.8, 'rgba(134,239,172,.12)', 'rgba(134,239,172,.6)', 2); }
+        if (a && boss.exposedUntil > performance.now()) ell(a.x, a.y, 1.6, 'rgba(250,204,21,.2)', '#fde047', 3);
+      }
+    }
+    ctx.restore();
+  }
+
+  const _origDrawProp = window.drawProp;
+  window.drawProp = function (p, time) {
+    if (p.type === 'baffle' || p.type === 'bellSmall' || p.type === 'grandBell') return drawTowerProp(p, time);
+    return _origDrawProp.apply(this, arguments);
+  };
+  function drawTowerProp(p, time) {
+    const s = W(p.x, p.y);
+    ctx.save();
+    if (p.type === 'baffle') {
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(s.x, s.y, 20, 10, 0, 0, 7); ctx.fill();
+      const g = ctx.createLinearGradient(s.x - 14, 0, s.x + 14, 0); g.addColorStop(0, '#78716c'); g.addColorStop(0.5, '#d6d3d1'); g.addColorStop(1, '#57534e');
+      ctx.fillStyle = g; ctx.strokeStyle = '#292524'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(s.x - 14, s.y - 70, 28, 70, 6); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(41,37,36,.45)';
+      for (let i = 1; i < 6; i++) { ctx.beginPath(); ctx.moveTo(s.x - 14, s.y - i * 12); ctx.lineTo(s.x + 14, s.y - i * 12 + 3); ctx.stroke(); }
+      ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#86efac'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2.5;
+      ctx.strokeText('เสาซับเสียง', s.x, s.y + 12); ctx.fillText('เสาซับเสียง', s.x, s.y + 12);
+    } else if (p.type === 'bellSmall' || p.type === 'grandBell') {
+      const k = p.type === 'grandBell' ? 2.4 : 1;
+      const sw = Math.sin(time * 0.002) * 0.05;
+      ctx.translate(s.x, s.y - 60 * k); ctx.rotate(sw);
+      const g = ctx.createLinearGradient(-30 * k, 0, 30 * k, 0); g.addColorStop(0, '#78350f'); g.addColorStop(0.5, '#fbbf24'); g.addColorStop(1, '#92400e');
+      ctx.fillStyle = g; ctx.strokeStyle = '#451a03'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-10 * k, -26 * k); ctx.quadraticCurveTo(-14 * k, 4 * k, -30 * k, 22 * k); ctx.lineTo(30 * k, 22 * k); ctx.quadraticCurveTo(14 * k, 4 * k, 10 * k, -26 * k); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#451a03'; ctx.beginPath(); ctx.arc(0, 22 * k, 6 * k, 0, 7); ctx.fill();
+      if (p.type === 'grandBell') { ctx.fillStyle = 'rgba(253,224,71,.15)'; ctx.beginPath(); ctx.arc(0, 0, 70, 0, 7); ctx.fill(); }
+    }
+    ctx.restore();
+  }
+
+  // โมเดลมอนสเตอร์ใหม่
+  const _origDrawMob = window.drawMonsterModel;
+  const MY_MODELS = { thrall: 1, automaton: 1, aurelius: 1, cryingBell: 1 };
+  window.drawMonsterModel = function (m, time) {
+    if (!MY_MODELS[m.modelType]) return _origDrawMob.apply(this, arguments);
+    const s0 = W(m.x, m.y); const x = s0.x + (m.recoilOffsetX || 0); const y0 = s0.y + (m.recoilOffsetY || 0);
+    const by = y0 - (m.frozenTimer > 0 ? 0 : Math.abs(Math.sin(m.bouncePhase || 0)) * 3);
+    const t = time * 0.004;
+    ctx.save();
+    if (m.flashFrames > 0) { m.flashFrames--; ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(x, by - m.size * 0.8, m.size * 1.1, 0, 7); ctx.fill(); }
+    if (player.targetMonster === m) { ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.ellipse(x, y0, m.size + 12, (m.size + 12) / 2, 0, 0, 7); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.ellipse(x, y0, m.size, m.size / 2, 0, 0, 7); ctx.fill();
+    const ol = '#1e1b2e'; ctx.strokeStyle = ol; ctx.lineWidth = 1.6;
+    if (m.modelType === 'thrall') {
+      ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.moveTo(x - 14, by); ctx.lineTo(x - 9, by - 40); ctx.lineTo(x + 9, by - 40); ctx.lineTo(x + 14, by); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 9, by - 34); ctx.lineTo(x - 22, by - 26 + Math.sin(t * 6) * 4); ctx.moveTo(x + 9, by - 34); ctx.lineTo(x + 22, by - 28 - Math.sin(t * 6) * 4); ctx.stroke();
+      ctx.strokeStyle = ol; ctx.lineWidth = 1.6; ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(x, by - 48, 9, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#b45309'; ctx.beginPath(); ctx.moveTo(x - 6, by - 46); ctx.lineTo(x, by - 36); ctx.lineTo(x + 6, by - 46); ctx.closePath(); ctx.fill(); // ลำโพงทองเหลืองแทนปาก
+      ctx.fillStyle = '#a5b4fc'; ctx.beginPath(); ctx.arc(x - 3, by - 51, 1.8, 0, 7); ctx.arc(x + 3, by - 51, 1.8, 0, 7); ctx.fill();
+    } else if (m.modelType === 'automaton') {
+      ctx.fillStyle = '#92400e'; ctx.beginPath(); ctx.roundRect(x - 13, by - 44, 26, 40, 6); ctx.fill(); ctx.stroke();
+      for (let i = 0; i < 4; i++) { ctx.fillStyle = '#fbbf24'; ctx.fillRect(x - 11 + i * 6, by - 64 - (i % 2) * 6, 4, 22 + (i % 2) * 6); } // ท่อออร์แกน
+      ctx.fillStyle = 'rgba(186,230,253,.55)'; ctx.beginPath(); ctx.roundRect(x - 8, by - 38, 16, 18, 8); ctx.fill(); ctx.stroke(); // โลงแก้ว
+      ctx.fillStyle = '#f1f5f9'; ctx.beginPath(); ctx.arc(x, by - 31, 3.5, 0, 7); ctx.fill();
+      ctx.fillStyle = `rgba(253,224,71,${0.4 + 0.3 * Math.sin(t * 5)})`; ctx.beginPath(); ctx.arc(x, by - 12, 4, 0, 7); ctx.fill();
+    } else if (m.modelType === 'aurelius') {
+      const sw = Math.sin(t * 1.5) * 6;
+      ctx.strokeStyle = '#a16207'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, by - 130); ctx.lineTo(x + sw * 0.3, by - 95); ctx.stroke(); // โซ่ยึด
+      ctx.save(); ctx.translate(x + sw * 0.3, by - 64); ctx.rotate(sw * 0.01);
+      const g = ctx.createLinearGradient(-28, 0, 28, 0); g.addColorStop(0, '#78350f'); g.addColorStop(0.5, '#fde047'); g.addColorStop(1, '#92400e');
+      ctx.fillStyle = '#e5e7eb'; ctx.strokeStyle = ol; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-22, -30); ctx.lineTo(22, -30); ctx.lineTo(30, 44); ctx.lineTo(-30, 44); ctx.closePath(); ctx.fill(); ctx.stroke(); // อาภรณ์
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -40, 15, 0, 7); ctx.fill(); ctx.stroke(); // หน้ากากทอง
+      ctx.fillStyle = '#451a03'; ctx.beginPath(); ctx.arc(-5, -43, 2, 0, 7); ctx.arc(5, -43, 2, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#451a03'; ctx.beginPath(); ctx.arc(0, -38, 6, 0.2, Math.PI - 0.2); ctx.stroke(); // ยิ้มน้ำตาไหล
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(-6, -40, 1.5, 6); ctx.fillRect(4.5, -40, 1.5, 6);
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(-22, -20); ctx.lineTo(-50, 10 + sw); ctx.moveTo(22, -20); ctx.lineTo(50, 10 - sw); ctx.stroke(); // บาตองเหล็ก
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(-50, 10 + sw, 4, 0, 7); ctx.arc(50, 10 - sw, 4, 0, 7); ctx.fill();
+      ctx.fillStyle = g; ctx.strokeStyle = ol; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 54, 12, 0, 7); ctx.fill(); ctx.stroke(); // ลูกตุ้มระฆัง
+      ctx.restore();
+    } else if (m.modelType === 'cryingBell') {
+      ctx.strokeStyle = '#e7e5e4'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x - 6, by); ctx.lineTo(x - 4, by - 18); ctx.moveTo(x + 6, by); ctx.lineTo(x + 4, by - 18); ctx.stroke();
+      for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x - 12, by - 22 - i * 6); ctx.quadraticCurveTo(x, by - 26 - i * 6, x + 12, by - 22 - i * 6); ctx.stroke(); }
+      const g = ctx.createLinearGradient(x - 10, 0, x + 10, 0); g.addColorStop(0, '#78350f'); g.addColorStop(0.5, '#fbbf24'); g.addColorStop(1, '#92400e');
+      ctx.fillStyle = g; ctx.strokeStyle = ol; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x - 4, by - 42); ctx.quadraticCurveTo(x - 6, by - 30, x - 10, by - 24); ctx.lineTo(x + 10, by - 24); ctx.quadraticCurveTo(x + 6, by - 30, x + 4, by - 42); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(103,232,249,.7)'; ctx.beginPath(); ctx.moveTo(x - 8, by - 50); ctx.lineTo(x - 2, by - 62); ctx.lineTo(x + 4, by - 50); ctx.lineTo(x + 9, by - 58); ctx.lineTo(x + 8, by - 46); ctx.closePath(); ctx.fill(); // ผลึก
+      ctx.fillStyle = '#f5f5f4'; ctx.beginPath(); ctx.arc(x, by - 48, 8, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#0ea5e9'; ctx.beginPath(); ctx.arc(x - 3, by - 49, 1.6, 0, 7); ctx.arc(x + 3, by - 49, 1.6, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(14,165,233,.8)'; ctx.fillRect(x - 3.5, by - 47, 1, 5); ctx.fillRect(x + 2.5, by - 47, 1, 5);
+    }
+    const barW = m.mvp ? 70 : 46; const hp = Math.max(0, m.hp / m.maxHp);
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(x - barW / 2, y0 + 6, barW, 6);
+    ctx.fillStyle = m.mvp ? '#f59e0b' : '#22c55e'; ctx.fillRect(x - barW / 2 + 1, y0 + 7, (barW - 2) * hp, 4);
+    ctx.font = m.mvp ? 'bold 12px sans-serif' : '10.5px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = m.mvp ? '#fde047' : '#f8fafc'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2.8;
+    ctx.strokeText(m.name, x, y0 + 22); ctx.fillText(m.name, x, y0 + 22);
+    ctx.restore();
+  };
+
+  // ---------------------------------------------------------------- QUEST TRACKER / LOG / LORE
+  const tracker = document.createElement('div'); tracker.id = 'astTracker'; document.body.appendChild(tracker);
+  const chime = document.createElement('div'); chime.id = 'astChime'; chime.hidden = true; document.body.appendChild(chime);
+  function objective() {
+    const out = [];
+    if (S.mq === 0) out.push('📜 คุยกับ <b>Sister Lyra</b> ที่เมือง Promilia');
+    else if (S.mq === 1) out.push(`🔔 ชิ้นส่วนบทเพลง ${[S.frag.root, S.frag.third, S.frag.fifth].filter(Boolean).length}/3${fragsDone() ? ' → กลับไปหา Lyra' : ''}`);
+    else if (S.mq === 2) {
+      const f = currentMapId;
+      out.push(f === 'bell_1' ? (AST.invCount('tuningKeyC') ? '🔔 ขึ้นลิฟต์ (ขวา) ไปชั้น 2' : '🗝️ หา Tuning Key: C จากร่างกิลเลียด') : f === 'bell_2' ? '♨️ หลบไอน้ำ แล้วไปชั้น 3 (ขวา)' : f === 'bell_3' ? (S.triTone ? '🎼 ขึ้นยอดหอ (ขวา)' : '🎼 เคาะส้อมเสียงเรียง ต่ำ→กลาง→สูง') : f === 'bell_4' ? '⚔️ ปราบ High Patriarch Aurelius' : '🔔 เข้าหอระฆัง (ประตูกลางเมือง)');
+    } else if (S.mq === 3) out.push('⚖️ ตัดสินชะตากรรมของ Grand Bell');
+    else if (S.ending) out.push(`🏆 จบ: ${ENDINGS[S.ending].name}`);
+    if (S.sq === 0 && S.mq >= 1) out.push('⛏️ (รอง) Thomas ที่หุบเขาทองต้องการความช่วยเหลือ');
+    else if (S.sq === 1) out.push(`⛏️ ลงเหมือง: ${S.sqKills}/5 (หุบเขาทอง)`);
+    else if (S.sq === 3) out.push('🔔 สงบเสียงร้องของ Mia');
+    return out;
+  }
+  function updateTracker() {
+    const o = objective();
+    tracker.innerHTML = `<div class="ast-tr-h">🗒️ เควส${S.title ? ` · <span style="color:#fde68a">${esc(S.title)}</span>` : ''}</div>` + o.map((x) => `<div>${x}</div>`).join('');
+    tracker.hidden = !o.length;
+  }
+  AST.updateTracker = updateTracker;
+  tracker.onclick = () => AST.openQuestLog();
+
+  AST.openQuestLog = function () {
+    const st = (b) => (b ? '✅' : '⬜');
+    openModal('🗒️ บันทึกเควส', `<div class="ast-panel">
+      <div class="ast-row" style="flex-direction:column;align-items:stretch"><b style="color:#fde68a">เควสหลัก: The Lost Resonant Hymn</b>
+        <div class="ast-sub">${st(S.mq >= 1)} รับเควสจาก Sister Lyra<br>${st(S.frag.root)} Root — ป่าดาวตก · ${st(S.frag.third)} Third — โบราณสถาน · ${st(S.frag.fifth)} Fifth — ทะเลดวงดาว<br>
+        ${st(S.mq >= 2)} เปิดหอระฆัง · ${st(AST.invCount('tuningKeyC') > 0 || S.mq >= 3)} Tuning Key: C · ${st(S.triTone)} Tri-Tone Seal · ${st(S.mq >= 3)} ปราบ Aurelius · ${st(!!S.ending)} ฉากจบ${S.ending ? `: <b>${ENDINGS[S.ending].name}</b>` : ''}</div></div>
+      <div class="ast-row" style="flex-direction:column;align-items:stretch"><b style="color:#c084fc">เควสรอง: The Bellmaker's Lament</b>
+        <div class="ast-sub">${st(S.sq >= 1)} รับเควสจาก Thomas (หุบเขาทอง) · ${st(S.sq >= 2)} ลงเหมือง (${Math.min(5, S.sqKills)}/5) · ${st(S.sq >= 3)} พบบันทึกเปื้อนเลือด · ${st(S.sq >= 4)} ตัดสินใจ${S.sqEnd ? `: <b>${{ sever: 'Sever the Chord', cleanse: 'Harmonic Cleansing', expose: 'Expose the Guilt', lost: 'ระฆังระเบิด' }[S.sqEnd]}</b>` : ''}</div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="ro-btn" onclick="TALK_board()">📋 ภารกิจรายวัน</button><button class="ro-btn" onclick="AST.openLore()">📜 World Bible</button>${S.mq >= 2 ? '<button class="ro-btn gold" onclick="closeModal();AST.enterTower()">🔔 วาร์ปหอระฆัง</button>' : ''}</div></div>`);
+  };
+  window.TALK_board = () => TALK.board();
+
+  AST.openLore = function (section) {
+    const sec = (id, title, body) => `<details ${section === id || (!section && id === 'cosmo') ? 'open' : ''} class="ast-lore"><summary>${title}</summary><div>${body}</div></details>`;
+    openModal('📜 World Bible: Aethelgard — The Shattered Resonance', `<div class="ast-panel">
+      ${sec('cosmo', '🌌 ปฐมกำเนิด (Cosmology)', 'โลก <b>เอเธลการ์ด</b> เกิดจากซากบรรพกาลของสิ่งมีชีวิตระดับจักรวาล <b>"เอเวียม" (Aevum)</b> เมื่อเอเวียมดับสูญ ร่างกายกลายเป็นเปลือกโลก กระดูกกลายเป็นเทือกเขาแร่ผลึกขาว และเลือดกลั่นตัวเป็นพลังงานที่เรียกว่า <b>ไอเคอร์ (Ichor)</b><br>สัจธรรมสูงสุด: <b>"สสารและวิญญาณคือคลื่นเสียง"</b> — สิ่งที่ประสานกับความถี่ของโลกจะคงรูป สิ่งที่เพี้ยนจะบิดเบี้ยวและพังทลาย')}
+      ${sec('arcana', '🎼 เวทมนตร์และเทคโนโลยี', '<b>Resonant Harmonics:</b> ผู้ใช้เวท (Harmonizer) ใช้ส้อมเสียง ขลุ่ยผลึก หรือสายฮาร์ปโลหะสร้างคลื่นความถี่ — ความถี่สั้นเร่งความร้อน (ไฟ) ความถี่ซ่อมแซมโครงสร้างเซลล์ (รักษา)<br><b>Chime-Punk:</b> เครื่องจักรขับด้วยห้องสะท้อนเสียง (Harmonic Chambers) และผลึกเสียง (Reson-Cores)')}
+      ${sec('history', '⏳ ประวัติศาสตร์', '<b>The Great Octave</b> — ทุกชีวิตสื่อสารผ่านเจตจำนงโดยไม่ต้องมีภาษา<br><b>ปีที่ 0: The Shattered Chord</b> — จักรวรรดิพยายามสร้าง "บทเพลงสั่งฟ้า" แกนผลึกโลกแตก เกิดคลื่นรบกวนถาวร (The Cacophony)<br><b>ปีที่ 1–250: The Era of Tuning</b> — ผู้รอดชีวิตค้นพบศาสตร์การตีโลหะปรับเสียง สามขั้วอำนาจก่อตั้ง<br><b>ปีที่ 312: The Present Drone</b> — คลื่นรบกวนทรงพลังขึ้น เกิดโรค "หูบอดวิญญาณ" (Soul-Deafness)')}
+      ${sec('factions', '⚖️ สามขั้วอำนาจ', '<b>นิกายสัตยประฆัง (Brass Bell Orthodoxy)</b> — เชื่อว่ามนุษย์ต้องถูก "ปรับเทียบใหม่" ควบคุมเมืองลอยฟ้า กำลังสร้างหอระฆังจักรพรรดิ<br><b>เผ่านิรันดรใต้พิภพ (Chitin-Bound)</b> — ปฏิเสธกลไก ฝังผลึกไว้ตามผิวหนังเพื่อฟังเสียงจากแกนโลก<br><b>สมาพันธ์คนไร้คลื่น (Dissonant Drifters)</b> — เกิดมาภูมิคุ้มกันต่อเวทมนตร์ ใช้อาวุธความเงียบเพื่ออยู่รอด')}
+      ${sec('tuning', '🔨 ทำไมต้องตีบวก? (Ludonarrative)', '<b>Dull Iron (+0):</b> โครงสร้างอะตอมยังสะเปะสะปะ แรงสะท้อนย้อนกลับเมื่อฟัน<br><b>+1 ถึง +10 — Acoustic Realignment:</b> ช่างใช้ค้อนเคาะเป็นจังหวะให้ผลึกโมเลกุลสั่นด้วยความถี่เดียว ใบดาบจะส่งเสียงฮึ่ม (Harmonic Hum) ตลอดเวลา<br><b>ทำไมถึงแตก? (Dissonant Fracture):</b> ยิ่งบริสุทธิ์ ความตึงยิ่งสูง เคาะพลาดเสี้ยววินาที ความถี่ขัดแย้งจะสะท้อนกลับทำให้โลหะแตก<br><b>วัสดุ:</b> 🔹 Resonite Shard (ตะกอนไอเคอร์) → 🔷 Pure Reson-Crystal (ฟอสซิลกระดูกเทพ) → 🎵 Singing Core (หัวใจที่ยังเต้น)')}
+      ${sec('monsters', '👹 มอนสเตอร์และความตาย', '<b>Echo-Hollows:</b> เมื่อสิ่งมีชีวิตตายด้วยความกลัว คลื่นสติจะวนลูปซ้ำ ดึงดูดซากกระดูก เศษเหล็ก และผลึก ก่อเป็นสัตว์ประหลาด — เมื่อกำจัด คลื่นจะแตก ปลดปล่อยเศษโลหะ (เงิน) และผลึกบริสุทธิ์ (ของดรอป)<br><b>Harmonic Anchors:</b> วิญญาณผู้เล่นถูกดึงกลับไปยังเสาจูนวิญญาณที่ใกล้ที่สุด<br><b>Expanding the Octave:</b> EXP คือ "เศษเสี้ยวเสียงสะท้อน" — STR=Resonance, AGI=Pitch, VIT=Timbre, INT=Harmony')}
+    </div>`);
+  };
+
+  // ---------------------------------------------------------------- CSS + boot
+  const css = document.createElement('style');
+  css.textContent = `
+  #astDialog{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);width:min(640px,calc(100vw - 24px));z-index:60;display:flex;gap:12px;padding:12px 14px;background:rgba(13,17,27,.94);backdrop-filter:blur(12px);border:1px solid rgba(250,204,21,.35);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.65);color:#e5e7eb;font:13px/1.55 'Sarabun','Segoe UI',sans-serif;animation:astDlgIn .25s ease-out}
+  #astDialog[hidden]{display:none}
+  @keyframes astDlgIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+  .ast-dlg-por{font-size:42px;width:60px;height:60px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.05);border-radius:12px;flex:none}
+  .ast-dlg-main{flex:1;min-width:0}
+  .ast-dlg-who{font:700 13px 'Cinzel','Sarabun',serif;color:#fde68a;margin-bottom:3px}
+  .ast-dlg-text{color:#e5e7eb}
+  .ast-dlg-text i{color:#cbd5e1}
+  .ast-dlg-ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;align-items:center}
+  .ast-dlg-x{position:absolute;top:6px;right:8px;background:none;border:0;color:#94a3b8;cursor:pointer;font-size:14px}
+  .ast-dlg-timer{font:800 12px sans-serif;color:#f87171;margin-left:auto}
+  #astTracker{position:fixed;right:12px;top:222px;z-index:25;max-width:250px;padding:7px 10px;background:rgba(13,17,27,.78);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);border-left:3px solid #fde047;border-radius:10px;color:#e5e7eb;font:11px/1.5 'Sarabun',sans-serif;cursor:pointer}
+  #astTracker[hidden]{display:none}
+  body:has(#invWin:not(.hidden)) #astTracker{display:none}
+  .ast-tr-h{font-weight:800;color:#94a3b8;font-size:10px;letter-spacing:.05em;margin-bottom:2px}
+  #astChime{position:fixed;left:50%;top:112px;transform:translateX(-50%);z-index:26;padding:4px 14px;border-radius:20px;background:rgba(30,27,46,.88);border:1px solid rgba(165,180,252,.5);color:#c7d2fe;font:700 12px 'Sarabun',sans-serif;pointer-events:none}
+  #astChime.warn{background:rgba(127,29,29,.9);border-color:#f87171;color:#fecaca;animation:astBlink .5s infinite alternate}
+  #astChime[hidden]{display:none}
+  @keyframes astBlink{to{filter:brightness(1.4)}}
+  .ast-lore{background:rgba(15,23,42,.85);border:1px solid rgba(255,255,255,.1);border-radius:8px;margin-bottom:6px;padding:6px 10px;color:#e5e7eb}
+  .ast-lore summary{cursor:pointer;font-weight:800;color:#fde68a}
+  .ast-lore div{font-size:11.5px;line-height:1.6;margin-top:6px}
+  @media (max-width:700px){#astTracker{top:auto;bottom:120px;right:8px;max-width:200px}}
+  `;
+  document.head.appendChild(css);
+
+  // เพิ่มปุ่มวาร์ปหอระฆังในรายชื่อวาร์ปมินิแมป
+  const boot = () => {
+    const list = document.querySelector('#minimapWin .map-grid-btns');
+    if (list && !$('astTowerWarp')) {
+      const b = document.createElement('button'); b.id = 'astTowerWarp'; b.className = 'ro-btn gold'; b.textContent = '🔔 หอระฆัง (Lv.70+)';
+      b.onclick = () => AST.enterTower(); list.appendChild(b);
+    }
+    updateTracker();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
+})();
+
+</script>
+<!--AST-EXPANSION-END-->
 <script>window.RO_STANDALONE=true;</script>
 <script>
 (function(){ if(!window.RO_STANDALONE) return; let tries=0;

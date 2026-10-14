@@ -1,0 +1,94 @@
+<!--HEAD-->
+<title>ASTERFALL Online</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Kanit:wght@500;700;800&family=Sarabun:wght@400;500;700&family=Cinzel:wght@700;900&display=swap">
+<style>/*CSS*/</style>
+<!--BODY-->
+<div id="stage">
+  <canvas id="game"></canvas>
+  <div id="vignette"></div>
+  <div id="lowhp"></div>
+  <div id="silenceVeil"></div>
+</div>
+
+<div id="ui">
+  <!-- Vitals (ซ้ายบน) -->
+  <div class="hud-el glass" id="vitals" data-hud="vitals">
+    <div class="avatar-ring" id="avatarRing"><div class="avatar-core" id="avatarCore">A</div><div class="lv-badge" id="lvBadge">1</div></div>
+    <div class="vit-main">
+      <div class="vit-name"><span id="pName">ผู้ฟังเสียง</span><span class="title-shimmer" id="pTitle"></span></div>
+      <div class="bar hp" title="หลอดเลือดไอเคอร์ (HP)"><i id="hpFill"></i><b id="hpText">0/0</b></div>
+      <div class="bar st" title="ขดลวดทองเหลือง (Stamina)"><i id="stFill"></i></div>
+      <div class="bar arc" title="Resonance Arc"><i id="arcFill"></i></div>
+      <div class="bar xp" title="Echo Dust สู่เลเวลถัดไป"><i id="xpFill"></i></div>
+      <div class="vit-cur"><span title="เหรียญทองเหลือง">🪙 <b id="goldTxt">0</b></span><span title="เพชรเสียง">💠 <b id="gemTxt">0</b></span><span title="Echo Dust">✧ <b id="dustTxt">0</b></span><span title="พลังงาน (Stamina ภารกิจ)">⚡ <b id="nrgTxt">0</b></span></div>
+    </div>
+  </div>
+
+  <div class="hud-el" id="statusIcons" data-hud="status"></div>
+
+  <!-- Server pill (กลางบน) -->
+  <div class="hud-el pill glass" id="serverPill" data-hud="server">
+    <span id="netDot" class="dot off"></span><span id="netCh">ออฟไลน์</span><span class="sep">|</span><span id="netCount">1 คน</span><span class="sep">|</span><span id="fpsTxt">60 FPS</span><span class="sep">|</span><span id="pingTxt">— ms</span>
+  </div>
+  <div id="zoneBanner"></div>
+  <div id="toasts"></div>
+
+  <!-- Boss bar -->
+  <div id="bossBar" class="glass hidden">
+    <div class="boss-name" id="bossName">—</div>
+    <div class="boss-hp"><i id="bossHpLayer2"></i><i id="bossHpFill"></i><b id="bossMult">x4</b><b id="bossPct">100%</b></div>
+    <div class="boss-sub"><div class="boss-break"><i id="bossBreak"></i></div><span id="bossTimer"></span></div>
+  </div>
+
+  <!-- Minimap (ขวาบน) -->
+  <div class="hud-el glass" id="mini" data-hud="minimap">
+    <div class="mini-head"><span id="zoneName">—</span><button class="ico" id="miniWarp" title="วาร์ป / แผนที่โลก (M)">🧭▾</button></div>
+    <canvas id="miniCanvas" width="176" height="176"></canvas>
+    <div class="mini-foot"><span id="clockTxt">☀️ 06:00</span><span id="weatherTxt">ฟ้าโปร่ง</span></div>
+  </div>
+
+  <!-- Micro-dock -->
+  <div class="hud-el" id="dock" data-hud="dock"></div>
+
+  <!-- Quest tracker -->
+  <div class="hud-el glass" id="tracker" data-hud="tracker"></div>
+  <div class="hud-el" id="partyFrames" data-hud="party"></div>
+
+  <!-- Hotbar -->
+  <div class="hud-el glass" id="hotbar" data-hud="hotbar"><div id="hotSlots"></div><div class="hot-menu" id="hotMenu"></div></div>
+
+  <!-- Weapon frequency pod -->
+  <div class="hud-el glass" id="pod" data-hud="pod">
+    <div class="pod-gauge"><svg viewBox="0 0 100 60"><path d="M10 55 A40 40 0 0 1 90 55" class="pod-track"/><path id="podArc" d="M10 55 A40 40 0 0 1 90 55" class="pod-val"/><line id="podNeedle" x1="50" y1="55" x2="50" y2="20"/></svg><b id="podStab">100%</b></div>
+    <div class="pod-info"><div id="podWeapon">—</div><div id="podFreq">—</div><div id="podChord" class="mut">—</div></div>
+  </div>
+
+  <!-- Chat -->
+  <div class="hud-el" id="chat" data-hud="chat">
+    <div class="chat-tabs" id="chatTabs"></div>
+    <div id="chatLog"></div>
+    <div class="chat-input"><button class="ico" id="emoteBtn" title="วงล้ออีโมต">😊</button><input id="chatInput" maxlength="120" placeholder="แชท · /w ชื่อ ข้อความ · /p ปาร์ตี้" autocomplete="off"><button class="btn sm" id="chatSend">ส่ง</button></div>
+  </div>
+  <div id="emoteWheel" class="hidden"></div>
+
+  <!-- Interaction hint -->
+  <div id="hint" class="hidden"></div>
+  <div id="castBar" class="hidden"><i id="castFill"></i><b id="castTxt"></b></div>
+
+  <!-- Mobile -->
+  <div id="mobile">
+    <div id="joyZone"><div id="joyBase"><div id="joyKnob"></div></div></div>
+    <div id="arcBtns"></div>
+  </div>
+</div>
+
+<!-- Windows -->
+<div id="winLayer"></div>
+<div id="dialog" class="hidden"><div class="dlg-dim"></div><div class="dlg-box glass"><div class="dlg-por" id="dlgPor"></div><div class="dlg-main"><div class="dlg-who" id="dlgWho"></div><div class="dlg-text" id="dlgText"></div><div class="dlg-ch" id="dlgCh"></div></div></div></div>
+<div id="minigame" class="hidden"></div>
+<div id="tooltip" class="hidden"></div>
+<div id="spotlight" class="hidden"><div class="spot-hole" id="spotHole"></div><div class="spot-card glass" id="spotCard"></div></div>
+<div id="reconnect" class="hidden"><div class="glass rc-box"><div class="rc-spin">⟲</div><div id="rcText">สัญญาณขาดหาย กำลังเชื่อมต่อใหม่...</div><div class="mut" id="rcSub"></div></div></div>
+<div id="hudEdit" class="hidden"></div>
+<div id="splash"><div class="splash-bg"></div><h1>ASTERFALL</h1><p>ศึกดวงดาราล่มสลาย · Aethelgard: The Shattered Resonance</p><button class="btn gold big" id="startBtn">▶ เริ่มเกม</button><div class="splash-sub mut">คลิกเพื่อเปิดเสียง · เซฟอัตโนมัติในเบราว์เซอร์</div></div>

@@ -42,6 +42,16 @@
     cursor: crosshair;
   }
 
+  /* UI Quick-Wins (Art & UI/UX Direction): dark glass panels */
+  :root {
+    --ro-win-bg: rgba(18, 22, 32, 0.82);
+    --ro-win-border: rgba(255, 255, 255, 0.14);
+    --ro-text: #e6e9f0;
+  }
+  .ro-window { backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.12); }
+  #chatWin { background: rgba(10, 14, 23, 0.35) !important; border-color: transparent !important; box-shadow: none !important; }
+  #chatWin, #chatWin * { text-shadow: 0 1px 2px #000; }
+
   /* Classic RO Window Styling */
   .ro-window {
     position: absolute;
@@ -2225,6 +2235,11 @@ function getStatCost(val) {
   return Math.floor((val - 1) / 10) + 2;
 }
 
+// ตารางตัวคูณตีบวก (จากคู่มือระบบ: Seed Data) ใช้คูณค่าพื้นฐานของอุปกรณ์
+const DEF_K = 500; // ค่าคงที่ลดความเสียหาย (คู่มือระบบ: K=500)
+const REFINE_MULT = [1.00, 1.05, 1.11, 1.18, 1.27, 1.38, 1.52, 1.70, 1.95, 2.30, 2.80];
+const refineMult = (lv) => REFINE_MULT[Math.max(0, Math.min(10, lv | 0))];
+
 function getComputedStats() {
   const jobData = JOBS[player.job];
   const bonus = { str: 0, agi: 0, vit: 0, int: 0, dex: 0, luk: 0, atk: 0, matk: 0, def: 0, mdef: 0, crit: 0, flee: 0, hpBonus: 0, spBonus: 0 };
@@ -2311,13 +2326,13 @@ function getComputedStats() {
     const baseItem = ITEMS_DB[eq.id];
     if (!baseItem) continue;
     const awakeMult = 1 + (eq.awakeLv || 0) * 0.25; // +25% Weapon/Gear power per Awakening Star!
-    if (baseItem.atk) bonus.atk += Math.floor((baseItem.atk + (eq.refine || 0) * 7) * awakeMult) + (eq.awakeLv || 0) * 28;
-    if (baseItem.matk) bonus.matk += Math.floor((baseItem.matk + (eq.refine || 0) * 6) * awakeMult) + (eq.awakeLv || 0) * 25;
+    if (baseItem.atk) bonus.atk += Math.floor(baseItem.atk * refineMult(eq.refine) * awakeMult) + (eq.awakeLv || 0) * 28;
+    if (baseItem.matk) bonus.matk += Math.floor(baseItem.matk * refineMult(eq.refine) * awakeMult) + (eq.awakeLv || 0) * 25;
     if (eq.awakeLv >= 2) {
       bonus.str += eq.awakeLv * 2; bonus.agi += eq.awakeLv * 2; bonus.dex += eq.awakeLv * 2; bonus.int += eq.awakeLv * 2;
       bonus.crit += eq.awakeLv * 4;
     }
-    if (baseItem.def) bonus.def += baseItem.def + (eq.refine || 0) * 2;
+    if (baseItem.def) bonus.def += Math.floor(baseItem.def * refineMult(eq.refine));
     if (baseItem.mdef) bonus.mdef += baseItem.mdef;
     for (const s of ['str', 'agi', 'vit', 'int', 'dex', 'luk', 'crit', 'spBonus']) {
       if (baseItem[s]) bonus[s] += baseItem[s];
@@ -3429,7 +3444,7 @@ function performBasicAttack(m) {
     return;
   }
 
-  let dmg = Math.max(1, Math.floor(st.atk * (0.92 + Math.random() * 0.16) - (isCrit ? 0 : m.def)));
+  let dmg = Math.max(1, Math.floor(st.atk * (0.92 + Math.random() * 0.16) * (DEF_K / ((isCrit ? 0 : m.def) + DEF_K))));
   if (isCrit) {
     dmg = Math.floor(dmg * 1.5);
     playSfx('crit');
@@ -4272,7 +4287,7 @@ function updateGame(dt) {
         } else {
           const coatLv = getJobPassiveLv('energyCoatPassive');
           const coatMult = coatLv > 0 ? Math.max(0.4, 1 - coatLv * 0.04) : 1.0;
-          const mobDmg = Math.max(1, Math.floor((m.atk * (0.9 + Math.random() * 0.2) - st.def) * coatMult));
+          const mobDmg = Math.max(1, Math.floor(m.atk * (0.9 + Math.random() * 0.2) * (DEF_K / (st.def + DEF_K)) * coatMult));
           player.hp -= mobDmg;
           if (mobDmg >= player.maxHp * 0.08 || m.mvp) {
             triggerScreenShake(m.mvp ? 11 : 6, 0.2);

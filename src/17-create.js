@@ -104,6 +104,7 @@ CR.open = (opt, done) => {
         IT.add('cadence_tonic', 3, { silent: true });
       } else if (!s.inv.some((x) => x.id === c.weapon)) IT.add(c.weapon, 1, { silent: true });
       A.ui && A.ui.toast && A.ui.toast(`${c.icon} คุณคือ ${c.th} — ${c.perkTxt}`, 'good');
+      if (A.builds) { A.builds.autoSlot(); setTimeout(() => A.ui.toast('⚔️ เปิดปุ่ม "อาชีพ & สายบิลด์" บนแถบเมนู เพื่อเลือกสายบิลด์แรก (ฟรี)', 'gold'), 2500); }
     }
     A.invalidate(); A.save();
     if (A.G && A.G.P) A.G.P.look = null;

@@ -148,7 +148,7 @@ function frame(t) {
     A.input.pollPad();
     G.combatT = Math.max(0, G.combatT - dt); G.portalCd = Math.max(0, G.portalCd - dt);
     A.world.update(dt); A.combat.tickBeat(dt);
-    if (!G.cutscene) { A.player.update(dt); A.combat.updateMons(dt); A.combat.updateProjs(dt); A.combat.updateFields(dt); A.combat.updateCompanions(dt); }
+    if (!G.cutscene) { A.player.update(dt); A.combat.updateMons(dt); A.combat.updateProjs(dt); A.combat.updateFields(dt); A.builds && A.builds.update(dt); A.combat.updateCompanions(dt); }
     A.life.update(dt); A.dungeon.update(dt); A.econ2.update(dt); A.net.update(dt); GM.updateSpawns(dt); GM.updateHint(dt);
     if (G.P.hitFlash > 0) G.P.hitFlash -= dt;
     G.P.glow = A.stats().buff('food_trout');

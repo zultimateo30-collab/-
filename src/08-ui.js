@@ -173,7 +173,7 @@ U.hotkey = (e) => {
   }
 };
 // ------------------------------------------------------------------ HUD
-const DOCK = [['char', '👤', 'ตัวละคร (C)'], ['inv', '🎒', 'กระเป๋า (I)'], ['skills', '✨', 'ผังขับขาน (K)'], ['quests', '📜', 'บันทึกเควสต์ (J)'], ['map', '🗺️', 'แผนที่โลก (M)'], ['life', '🌿', 'ชีวิตแคมป์ (P)'], ['codex', '📖', 'สมุดภาพ Bestiary (B)'], ['market', '⚖️', 'ตลาดกลาง (N)'], ['gacha', '🌀', 'อัญเชิญ (U)'], ['bp', '🎖️', 'Resonance Pass (Y)'], ['social', '👥', 'สังคม/ปาร์ตี้/กิลด์ (O)'], ['settings', '⚙️', 'ตั้งค่า (Esc)']];
+const DOCK = [['char', '👤', 'ตัวละคร (C)'], ['builds', '⚔️', 'อาชีพ & สายบิลด์'], ['inv', '🎒', 'กระเป๋า (I)'], ['skills', '✨', 'ผังขับขาน (K)'], ['quests', '📜', 'บันทึกเควสต์ (J)'], ['map', '🗺️', 'แผนที่โลก (M)'], ['life', '🌿', 'ชีวิตแคมป์ (P)'], ['codex', '📖', 'สมุดภาพ Bestiary (B)'], ['market', '⚖️', 'ตลาดกลาง (N)'], ['gacha', '🌀', 'อัญเชิญ (U)'], ['bp', '🎖️', 'Resonance Pass (Y)'], ['social', '👥', 'สังคม/ปาร์ตี้/กิลด์ (O)'], ['settings', '⚙️', 'ตั้งค่า (Esc)']];
 U.buildHud = () => {
   const dock = $('dock'); dock.innerHTML = '';
   DOCK.forEach(([id, ic, tt]) => { const b = U.h('button.dock-btn', { onclick: () => U.toggleWin(id), title: tt, 'data-w': id }, ic); dock.appendChild(b); });
@@ -188,6 +188,7 @@ U.slotInfo = (id) => {
   if (!id) return { icon: '', name: 'ว่าง' };
   if (id.startsWith('item:')) { const d = A.ITEMS[id.slice(5)]; return { icon: d ? d.icon : '❔', name: d ? d.th : id, cnt: A.items.count(id.slice(5)) }; }
   if (A.ACTIONS[id]) return { icon: A.ACTIONS[id].icon, name: A.ACTIONS[id].th };
+  if (A.CSKILLS && A.CSKILLS[id]) { const c = A.CSKILLS[id]; return { icon: c.icon, name: c.th, sk: c }; }
   const s = A.SKILLS[id]; if (s) return { icon: s.icon || '✦', name: s.th, sk: s };
   return { icon: '❔', name: id };
 };
@@ -202,7 +203,7 @@ U.renderHotbar = () => {
   });
 };
 U.slotPicker = (i) => {
-  const opts = [...Object.keys(A.ACTIONS), ...Object.keys(S().skills).filter((k) => A.SKILLS[k] && !A.SKILLS[k].pass && k !== 'origin'), ...[...new Set(S().inv.filter((x) => A.ITEMS[x.id].type === 'consumable').map((x) => 'item:' + x.id))], null];
+  const opts = [...Object.keys(A.ACTIONS), ...Object.keys(S().skills).filter((k) => A.SKILLS[k] && !A.SKILLS[k].pass && k !== 'origin'), ...(A.builds ? A.builds.list().filter((x) => A.builds.known(x.id)).map((x) => x.id) : []), ...[...new Set(S().inv.filter((x) => A.ITEMS[x.id].type === 'consumable').map((x) => 'item:' + x.id))], null];
   U.openWin('slotpick', { title: `ตั้งค่าช่อง ${i + 1}`, w: 420, render: (b) => { opts.forEach((o) => { const inf = U.slotInfo(o); b.appendChild(U.h('button.btn', { style: 'margin:3px', onclick: () => { S().hotbar[i] = o; U.renderHotbar(); U.closeWin('slotpick'); } }, `${inf.icon} ${inf.name}`)); }); } });
 };
 let hudAcc = 0, statusAcc = 0;
@@ -221,7 +222,7 @@ U.updateHud = (dt) => {
   // weapon frequency pod
   const w = s.equip.weapon; if (w) { const d = A.ITEMS[w.id]; const stab = Math.round(w.stab ?? 100); $('podStab').textContent = stab + '%'; $('podStab').style.color = stab < 50 ? 'var(--red)' : ''; $('podArc').style.strokeDashoffset = 126 * (1 - stab / 100); $('podArc').style.stroke = A.ELC[st.el] || '#ffb347'; $('podNeedle').style.transform = `rotate(${(stab / 100) * 180 - 90}deg)`; $('podWeapon').textContent = A.items.name(w); $('podFreq').innerHTML = `<span class="el-${st.el}">${A.EL[st.el] ? A.EL[st.el].i + ' ' + A.EL[st.el].n.toUpperCase() : ''}</span> · ${A.items.freqHz(w)} Hz`; $('podChord').textContent = A.items.chordStatus(w).name; $('podChord').style.color = A.items.chordStatus(w).ok ? '' : 'var(--red)'; } else { $('podWeapon').textContent = 'มือเปล่า'; $('podFreq').textContent = '—'; $('podChord').textContent = ''; }
   // hotbar cooldowns
-  $('hotSlots').querySelectorAll('.slot').forEach((el, i) => { const id = s.hotbar[i]; const cdEl = el.querySelector('.cd'); let left = 0; if (id && A.SKILLS[id]) left = ((A.combat.cds[id] || 0) - A.now()) / 1000; if (id === 'wskill') left = ((A.combat.cds.wskill || 0) - A.now()) / 1000; cdEl.textContent = left > 0 ? Math.ceil(left) : ''; el.style.background = left > 0 ? `conic-gradient(rgba(0,0,0,.65) ${(left / ((A.SKILLS[id] && A.SKILLS[id].cd) || 6)) * 360}deg, transparent 0), linear-gradient(180deg,#273046,#1a2030)` : ''; const why = id && A.SKILLS[id] ? A.combat.canCast(id) : null; el.classList.toggle('disabled', !!why && why !== 'คูลดาวน์'); if (id && id.startsWith('item:')) { const c = el.querySelector('.cnt'); if (c) c.textContent = A.items.count(id.slice(5)); } });
+  $('hotSlots').querySelectorAll('.slot').forEach((el, i) => { const id = s.hotbar[i]; const cdEl = el.querySelector('.cd'); let left = 0; if (id && (A.SKILLS[id] || (A.CSKILLS && A.CSKILLS[id]))) left = ((A.combat.cds[id] || 0) - A.now()) / 1000; if (id === 'wskill') left = ((A.combat.cds.wskill || 0) - A.now()) / 1000; cdEl.textContent = left > 0 ? Math.ceil(left) : ''; el.style.background = left > 0 ? `conic-gradient(rgba(0,0,0,.65) ${(left / ((A.SKILLS[id] && A.SKILLS[id].cd) || 6)) * 360}deg, transparent 0), linear-gradient(180deg,#273046,#1a2030)` : ''; const why = id && A.SKILLS[id] ? A.combat.canCast(id) : null; el.classList.toggle('disabled', !!why && why !== 'คูลดาวน์'); if (id && id.startsWith('item:')) { const c = el.querySelector('.cnt'); if (c) c.textContent = A.items.count(id.slice(5)); } });
   // server pill
   const n = A.net; $('netDot').className = 'dot ' + (n && n.connected ? (n.ping < 120 ? 'on' : n.ping < 250 ? 'mid' : 'bad') : 'off'); $('netCh').textContent = n && n.connected ? 'ออนไลน์ · ' + (n.channel || 'CH1') : n && n.mode === 'local' ? 'ออฟไลน์ (โหมดเดี่ยว)' : 'กำลังเชื่อมต่อ…'; $('netCount').textContent = (n ? n.count() : 1) + ' คน'; $('fpsTxt').textContent = Math.round(A.G.fps) + ' FPS'; $('pingTxt').textContent = n && n.connected ? Math.round(n.ping) + ' ms' : '— ms';
   if (A.world) { $('clockTxt').textContent = A.world.clockLabel(); $('weatherTxt').textContent = A.world.weatherLabel(); }
@@ -231,7 +232,7 @@ U.updateHud = (dt) => {
 U.renderStatus = () => {
   const box = $('statusIcons'), s = S(), P = A.G.P, now = Date.now(); const out = [];
   const add = (ic, t, good, tt) => out.push(`<div class="st-ico ${good ? 'good' : 'bad'}" title="${A.esc(tt)}">${ic}${t != null ? `<b>${t}</b>` : ''}</div>`);
-  s.buffs.filter((b) => b.until > now).forEach((b) => add({ cadence: '🎵', oil_shatter: '🍯', food_trout: '🍣', food_stew: '🍲', food_void: '🍱', food_guppy: '🍤', bp_boost: '🎖️' }[b.id] || '✨', Math.ceil((b.until - now) / 60000) + 'm', true, b.id));
+  s.buffs.filter((b) => b.until > now).forEach((b) => add({ cadence: '🎵', oil_shatter: '🍯', food_trout: '🍣', food_stew: '🍲', food_void: '🍱', food_guppy: '🍤', bp_boost: '🎖️' }[b.id] || b.icon || '✨', Math.ceil((b.until - now) / 60000) + 'm', true, b.id));
   if (s.flags.deafUntil > now) add('🔇', Math.ceil((s.flags.deafUntil - now) / 1000), true, 'หูหนวก: ต้านคลื่นเสียง 100%');
   if (s.toxicity > 0) add('☣️', Math.round(s.toxicity), s.toxicity < 75, 'พิษเสียง (Toxicity)');
   if (P.statusMoth) add('🦋', null, false, 'มอดกระจกเกาะ: ร่ายสกิลไม่ได้');

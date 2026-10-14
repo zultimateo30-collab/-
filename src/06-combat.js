@@ -426,6 +426,7 @@ CB.use = (id) => {
     case 'ping': return CB.ping(); case 'whistle': return A.ui.whistleWheel(true); case 'mount': return A.life.toggleMount(); case 'monocle': return A.world.toggleMonocle();
     case 'grapple': return A.world.grapple(); case 'harpoon': return A.life.harpoon(); case 'trample': return A.life.trample(); case 'wskill': return CB.weaponSkill(); case 'overdrive': return CB.cast('p_t3');
   }
+  if (A.CSKILLS && A.CSKILLS[id]) return A.builds.cast(id);
   if (A.SKILLS[id]) CB.cast(id);
 };
 CB.canCast = (id) => {

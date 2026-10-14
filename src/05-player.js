@@ -54,6 +54,8 @@ A.stats = () => {
   // titles
   const tt = S.activeTitle && A.TITLES ? A.TITLES[S.activeTitle] : null;
   if (tt && tt.bonus) for (const k in tt.bonus) if (st.attrBonus[k] != null) st.attrBonus[k] += tt.bonus[k]; else sub[k] = (sub[k] || 0) + tt.bonus[k];
+  // class skill buffs
+  (S.buffs || []).forEach((b) => { if (b.sub && b.until > now) for (const k in b.sub) sub[k] = (sub[k] || 0) + b.sub[k]; });
   // class perk + weapon mastery
   const CL = A.CLASSES && A.CLASSES[S.cls];
   if (CL) { for (const k in CL.perk) if (st.attrBonus[k] != null) st.attrBonus[k] += CL.perk[k]; else sub[k] = (sub[k] || 0) + CL.perk[k]; if (st.wcls === CL.wcls) sub.PERCENT_ATK += 10; st.cls = CL; }

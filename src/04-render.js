@@ -98,10 +98,15 @@ A.drawSprite = (c, img, look, an) => {
   const bob = an.moving ? Math.abs(Math.sin(t * 9)) * 2.2 : 0, sq = an.moving ? 1 + Math.sin(t * 18) * 0.03 : 1 + Math.sin(t * 2.2) * 0.015;
   c.save();
   if (an.roll) { c.rotate(an.roll * 6.28 * f); c.translate(0, -14); }
-  const sw = an.attacking ? Math.sin((an.swing || 0) * Math.PI) : 0;
+  const sw = an.attacking && !(look.spr && A.sprImg(look.spr + '_anim')) ? Math.sin((an.swing || 0) * Math.PI) : 0;
   c.scale(f, 1); c.translate(sw * 5, -bob); c.rotate(sw * 0.16);
-  c.drawImage(img, -W / 2, -H * sq, W, H * sq);
-  if (an.attacking) { const col = (A.ELC && A.ELC[an.el]) || '#e5e7eb'; c.strokeStyle = col; c.globalAlpha = 0.75 * sw; c.lineWidth = 3; c.shadowColor = col; c.shadowBlur = 8; c.beginPath(); c.arc(10, -28, 22, -1.3, -1.3 + 2.4 * (an.swing || 0)); c.stroke(); c.shadowBlur = 0; c.globalAlpha = 1; }
+  const sheet = look.spr && A.sprImg(look.spr + '_anim');
+  if (sheet) {
+    const cw = sheet.naturalWidth / 6, Hs = H * 1.18, Ws = (cw * Hs) / sheet.naturalHeight;
+    const fr = an.attacking ? ((an.swing || 0) < 0.45 ? 4 : 5) : an.moving ? Math.floor(t * 9) % 4 : 0;
+    c.drawImage(sheet, fr * cw, 0, cw, sheet.naturalHeight, -Ws / 2, -Hs * (an.moving ? 1 : sq), Ws, Hs * (an.moving ? 1 : sq));
+  } else c.drawImage(img, -W / 2, -H * sq, W, H * sq);
+  if (an.attacking && !sheet) { const col = (A.ELC && A.ELC[an.el]) || '#e5e7eb'; c.strokeStyle = col; c.globalAlpha = 0.75 * sw; c.lineWidth = 3; c.shadowColor = col; c.shadowBlur = 8; c.beginPath(); c.arc(10, -28, 22, -1.3, -1.3 + 2.4 * (an.swing || 0)); c.stroke(); c.shadowBlur = 0; c.globalAlpha = 1; }
   c.restore();
 };
 const SPR_H = { organ_strider: 170, gorgoroth: 130, aurelius: 86, spire_boss: 84, phantom: 64, mia: 56, shattered_golem: 74, bell_warden: 64, silt_lurker: 40, slag_crawler: 36, brass_scarab: 36, geyser_toad: 42, void_eel: 50, glass_moth: 44, needle_beak: 44, storm_harpy: 58, screamer_polyp: 50, automaton: 62 };

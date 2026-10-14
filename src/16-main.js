@@ -162,18 +162,36 @@ function frame(t) {
   saveAcc += dt; if (saveAcc > 20) { saveAcc = 0; S().playSec += 20; A.save(); }
 }
 // ------------------------------------------------------------------ boot
+// one active tab per browser: a newer tab takes over, older tabs save and go dormant (no duplicate online ghost / save clobbering)
+const TAB = { id: Math.random().toString(36).slice(2), ch: null, released: false };
+const goDormant = () => {
+  if (A.dormant) return; try { if (G.P && G.started) { S().x = G.P.x; S().y = G.P.y; A.save(); } } catch (e) {}
+  A.dormant = true; A.save = () => {}; try { TAB.ch && TAB.ch.postMessage({ t: 'released', id: TAB.id }); sessionStorage.setItem('af_dormant', '1'); } catch (e) {}
+  location.reload();
+};
+try { TAB.ch = new BroadcastChannel('af_tab'); TAB.ch.onmessage = (ev) => { const m = ev.data || {}; if (m.id === TAB.id) return; if (m.t === 'claim' && !sessionStorage.getItem('af_dormant')) goDormant(); if (m.t === 'released') TAB.released = true; }; } catch (e) {}
+const dormantScreen = () => {
+  const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0b0d17;color:#e5e7eb;font:16px sans-serif;text-align:center;padding:16px';
+  d.innerHTML = '<div style="font-size:42px">🔔</div><div style="font-size:20px;font-weight:bold">เกมเปิดอยู่ในแท็บอื่น</div><div style="opacity:.75;max-width:420px">ตัวละครเดียวกันเล่นได้ทีละแท็บ เพื่อไม่ให้ออนไลน์ซ้ำและเซฟทับกัน</div>';
+  const b = document.createElement('button'); b.className = 'btn gold'; b.textContent = 'เล่นในแท็บนี้'; b.style.cssText = 'padding:10px 22px;font-size:16px;cursor:pointer';
+  b.onclick = () => { try { sessionStorage.removeItem('af_dormant'); } catch (e) {} location.reload(); };
+  d.appendChild(b); document.body.appendChild(d);
+};
 GM.boot = () => {
+  try { if (sessionStorage.getItem('af_dormant')) { A.dormant = true; A.save = () => {}; return dormantScreen(); } } catch (e) {}
+  try { TAB.ch && TAB.ch.postMessage({ t: 'claim', id: TAB.id }); } catch (e) {}
   const fresh = !A.load();
   if (A.S.inv && A.S.inv.some((x) => !A.ITEMS[x.id])) A.S.inv = A.S.inv.filter((x) => A.ITEMS[x.id]);
   A.R.init(); A.input.init(); U.buildHud(); A.world.init();
   if (A.ASSETS.keyart) document.querySelector('.splash-bg').style.backgroundImage = `url(${A.ASSETS.keyart})`;
   A.newPlayerRuntime(); G.P.hp = A.stats().maxHp;
-  const s = S(); const start = () => {
+  let s = S(); const start = () => {
     A.audio.ensure(); A.$('splash').classList.add('gone'); setTimeout(() => A.$('splash').remove(), 1100);
     if (fresh || !s.flags.named || !s.cls) return A.creator.open({ fresh: fresh || !s.flags.named }, enter);
     enter();
   };
   const enter = () => {
+    if (TAB.released && !fresh && s.flags.named) { A.load(); s = S(); A.newPlayerRuntime(); A.invalidate && A.invalidate(); }
     G.started = true; A.invalidate && A.invalidate(); G.P.hp = A.stats().maxHp; GM.travel(A.MAPS[s.map] && !A.MAPS[s.map].dungeon ? s.map : 'camp', s.map && !A.MAPS[s.map].dungeon ? [s.x, s.y] : null, true, () => { A.story.init(); A.story.ftue(); });
     A.net.init();
     U.chatLine('ระบบ', `ยินดีต้อนรับสู่ ASTERFALL · เอเธลการ์ด: The Shattered Resonance — กด F1 ดูปุ่มลัด`, 'sys');

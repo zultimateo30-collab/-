@@ -353,12 +353,13 @@ PD.beam = (c) => { c.fillStyle = '#5b4636'; c.fillRect(-14, -36, 4, 36); c.fillR
 A.PDRAW = PD;
 // pixel prop sprites (assets/prop/<type>_<v>.webp) override the vector props above; drawn at 2x, bottom-centre anchored
 const PSPR = {};
-const propSprites = (type) => { let a = PSPR[type]; if (a === undefined) { a = []; for (let v = 0; v < 6; v++) { const src = A.ASSETS && A.ASSETS['prop_' + type + '_' + v]; if (!src) break; const im = new Image(); im.src = src; a.push(im); } PSPR[type] = a; } return a; };
+const propSprites = (type) => { let a = PSPR[type]; if (a === undefined) { a = []; for (const pre of ['_h', '_']) { for (let v = 0; v < 6; v++) { const src = A.ASSETS && A.ASSETS['prop_' + type + pre + v]; if (!src) break; const im = new Image(); im.src = src; im.hd = pre === '_h'; a.push(im); } if (a.length) break; } PSPR[type] = a; } return a; };
 const SWAY = { tree: 0.025, bamboo: 0.06, reed: 0.09, banner: 0.05, fern: 0.05, thorn: 0.02 };
+const TUFT = { camp: ['#5d7a45', '#7c9a5a', 0.3], groves: ['#3f6b4f', '#5f8c66', 0.45], steppes: ['#9a7c3f', '#b8954f', 0.35], colosseum: ['#8c7a4a', '#a8935c', 0.15], peaks: ['#6b7a8c', '#8fa0b4', 0.12] };
 A.drawPropSprite = (c, p, t) => {
   const a = propSprites(p.type); if (!a.length) return false; const im = a[Math.floor((p.seed || 0) * 997) % a.length]; if (!im.complete || !im.naturalWidth) return true;
-  const w = im.naturalWidth * 2, h = im.naturalHeight * 2, flip = ((p.seed || 0) * 7919 % 1) > 0.5 ? -1 : 1;
-  c.imageSmoothingEnabled = false;
+  const ps = im.hd ? 0.5 : 2, w = im.naturalWidth * ps, h = im.naturalHeight * ps, flip = ((p.seed || 0) * 7919 % 1) > 0.5 ? -1 : 1;
+  c.imageSmoothingEnabled = !im.hd;
   if (p.type === 'gear') { c.save(); c.translate(0, -h / 2); c.rotate(t * 0.5 + (p.seed || 0) * 6); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); }
   else {
     const sw = SWAY[p.type] ? Math.sin(t * 1.4 + (p.seed || 0) * 9) * SWAY[p.type] : 0;
@@ -474,7 +475,15 @@ R.draw = (dt) => {
       if (isG(x, y - 1)) ctx.drawImage(set[0][vv], px - HW, py); if (isG(x + 1, y)) ctx.drawImage(set[1][vv], px - HW, py);
       if (isG(x, y + 1)) ctx.drawImage(set[2][vv], px - HW, py); if (isG(x - 1, y)) ctx.drawImage(set[3][vv], px - HW, py);
     }
-    if (tt === T.WATER || tt === T.DEEP) { ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1; const o = Math.sin(t * 2 + x * 0.7 + y * 0.4) * 6; ctx.beginPath(); ctx.moveTo(px - 10 + o, py + 14); ctx.lineTo(px + 4 + o, py + 14); ctx.stroke(); }
+    if (tt === T.WATER || tt === T.DEEP) { // drifting glints + expanding ripple rings
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1; const o = Math.sin(t * 2 + x * 0.7 + y * 0.4) * 6; ctx.beginPath(); ctx.moveTo(px - 10 + o, py + 14); ctx.lineTo(px + 4 + o, py + 14); ctx.stroke();
+      const h1 = A.hash2(x, y, 7); if (h1 < 0.45) { const ph = (t * 0.45 + h1 * 9) % 1, rx = px + (A.hash2(x, y, 8) - 0.5) * 30, ry = py + 16 + (A.hash2(x, y, 9) - 0.5) * 10; ctx.strokeStyle = `rgba(220,245,255,${0.42 * (1 - ph)})`; ctx.beginPath(); ctx.ellipse(rx, ry, 2 + ph * 11, 1 + ph * 5.5, 0, 0, 7); ctx.stroke(); if (ph > 0.25) { ctx.strokeStyle = `rgba(220,245,255,${0.25 * (1 - ph)})`; ctx.beginPath(); ctx.ellipse(rx, ry, 1 + (ph - 0.25) * 9, 0.5 + (ph - 0.25) * 4.5, 0, 0, 7); ctx.stroke(); } }
+      const sp = Math.sin(t * 3.1 + A.hash2(x, y, 10) * 40); if (sp > 0.93) { ctx.fillStyle = `rgba(255,255,255,${(sp - 0.93) * 10})`; ctx.fillRect(px + (A.hash2(x, y, 11) - 0.5) * 34, py + 10 + A.hash2(x, y, 12) * 12, 2, 1); }
+    }
+    else if ((tt === T.G || tt === T.G2) && TUFT[m.biome]) { // swaying grass tufts
+      const hh = A.hash2(x, y, 13); if (hh < TUFT[m.biome][2]) { const n = 1 + ((hh * 97) | 0) % 2; for (let k = 0; k < n; k++) { const tx = px + (A.hash2(x, y, 14 + k) - 0.5) * 34, ty = py + 9 + A.hash2(x, y, 16 + k) * 14, sw = Math.sin(t * 1.8 + tx * 0.05) * 1.6;
+        for (let b = -2; b <= 2; b++) { ctx.strokeStyle = b & 1 ? TUFT[m.biome][0] : TUFT[m.biome][1]; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(tx + b * 1.6, ty); ctx.quadraticCurveTo(tx + b * 2.2 + sw * 0.5, ty - 4, tx + b * 3 + sw, ty - 6 - (2 - Math.abs(b)) * 1.6); ctx.stroke(); } } }
+    }
     else if (tt === T.BOG) { const ph = (t * 1.5 + A.hash2(x, y, 1) * 6) % 1; ctx.fillStyle = `rgba(255,200,120,${0.5 - ph * 0.5})`; ctx.beginPath(); ctx.arc(px + (A.hash2(x, y, 2) - 0.5) * 30, py + 16 - ph * 6, 2 + ph * 3, 0, 7); ctx.fill(); }
     const fl = m.flag[i];
     if (fl & 2) { const vent = A.world ? A.world.ventState(m, x, y) : 0; ctx.fillStyle = vent > 0.6 ? 'rgba(255,255,255,0.7)' : vent > 0 ? 'rgba(255,160,60,0.6)' : 'rgba(80,40,20,0.5)'; ctx.beginPath(); ctx.ellipse(px, py + 16, 9, 4.5, 0, 0, 7); ctx.fill(); if (vent > 0.6) draws.push({ d: x + y + 1, k: 9, px, py, h: vent }); }

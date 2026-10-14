@@ -92,7 +92,7 @@ W.skyColors = (B) => {
   return [a, b];
 };
 W.tint = (B) => { const m = A.G.map, al = m && m.def.prov ? W.spireAlign(m.id) : null; return al === 'orth' ? 'rgba(255,215,120,0.06)' : al === 'chitin' ? 'rgba(180,90,20,0.06)' : al === 'drift' ? 'rgba(100,110,130,0.08)' : B.tint; };
-W.darkness = (m) => { if (m.biome === 'trenches' || m.biome === 'mining' && m.def.dungeon) return 0.55; if (m.def.dungeon) return m.biome === 'foundry' ? 0.3 : m.biome === 'spire' ? 0.35 : 0.1; let d = W.night() * 0.62; const w = wx[m.id]; if (w && w.s === 'drone') d += 0.2; if (W.glassMoon()) d *= 0.7; return Math.min(0.8, d); };
+W.darkness = (m) => { if (m.biome === 'trenches' || m.biome === 'mining' && m.def.dungeon) return 0.55; if (m.def.dungeon) return m.biome === 'foundry' ? 0.3 : m.biome === 'spire' ? 0.35 : 0.1; let d = W.night() * 0.5; const w = wx[m.id]; if (w && w.s === 'drone') d += 0.2; if (W.glassMoon()) d *= 0.7; return Math.min(0.8, d); };
 W.drawSkyFx = (c, Wd, H, t) => {
   const w = curWx(); if (!w) return;
   if (w.s === 'aurora' || w.s === 'tempest' || w.s === 'solid') { c.save(); c.globalAlpha = 0.35; for (let k = 0; k < 3; k++) { c.strokeStyle = ['#34d399', '#a78bfa', '#38bdf8'][k]; c.lineWidth = 6 - k * 1.5; c.beginPath(); for (let x = 0; x <= Wd; x += 8) { const y = 70 + k * 18 + Math.sin(x * 0.01 + t * (0.8 + k * 0.3)) * 20 + Math.sin(x * 0.033 + t * 2) * 6; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); } c.restore(); }

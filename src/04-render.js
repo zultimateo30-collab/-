@@ -82,7 +82,7 @@ function texTiles(out, tex, B) {
     g.strokeStyle = 'rgba(0,0,0,0.06)'; diamond(g, 0.5, 0.5, 63, 31); g.stroke(); return c; };
   const sixteen = (slot, tint) => Array.from({ length: 16 }, (_, k) => top(slot, tint, k));
   out[T.G] = sixteen(0); out[T.G2] = sixteen(1); out[T.PATH] = sixteen(2); out[T.FLOOR] = sixteen(3);
-  out[T.WATER] = sixteen(6); out[T.DEEP] = sixteen(6, 'rgba(0,10,30,0.45)');
+  out[T.WATER] = sixteen(6); out[T.DEEP] = sixteen(6, 'rgba(0,10,30,0.45)'); if (tex.naturalWidth >= S * 8) out[T.BOG] = sixteen(7);
   const wall = (k, hollow) => { const c = mkc(64, 32 + WH), g = c.getContext('2d'); g.imageSmoothingEnabled = false; const a = k & 3;
     // left face (lit) then right face (shaded), texture u along the edge, v downward
     g.setTransform(32 / q, 16 / q, 0, WH / q, 0, 16); g.drawImage(tex, 5 * S + a * q, 0, q, q, 0, 0, q, q);
@@ -351,6 +351,24 @@ PD.hammer = (c, p, t) => { const lift = A.G.purgeWarn ? Math.min(1, A.G.purgeWar
 PD.grandbell = (c, p, t) => { const s = p.s || 1; c.scale(s, s); c.fillStyle = '#b8860b'; c.beginPath(); c.moveTo(-38, 0); c.quadraticCurveTo(-36, -80, 0, -86); c.quadraticCurveTo(36, -80, 38, 0); c.closePath(); c.fill(); c.strokeStyle = '#78350f'; c.lineWidth = 3; c.stroke(); };
 PD.beam = (c) => { c.fillStyle = '#5b4636'; c.fillRect(-14, -36, 4, 36); c.fillRect(10, -36, 4, 36); c.fillRect(-16, -38, 32, 4); };
 A.PDRAW = PD;
+// pixel prop sprites (assets/prop/<type>_<v>.webp) override the vector props above; drawn at 2x, bottom-centre anchored
+const PSPR = {};
+const propSprites = (type) => { let a = PSPR[type]; if (a === undefined) { a = []; for (let v = 0; v < 6; v++) { const src = A.ASSETS && A.ASSETS['prop_' + type + '_' + v]; if (!src) break; const im = new Image(); im.src = src; a.push(im); } PSPR[type] = a; } return a; };
+const SWAY = { tree: 0.025, bamboo: 0.06, reed: 0.09, banner: 0.05, fern: 0.05, thorn: 0.02 };
+A.drawPropSprite = (c, p, t) => {
+  const a = propSprites(p.type); if (!a.length) return false; const im = a[Math.floor((p.seed || 0) * 997) % a.length]; if (!im.complete || !im.naturalWidth) return true;
+  const w = im.naturalWidth * 2, h = im.naturalHeight * 2, flip = ((p.seed || 0) * 7919 % 1) > 0.5 ? -1 : 1;
+  c.imageSmoothingEnabled = false;
+  if (p.type === 'gear') { c.save(); c.translate(0, -h / 2); c.rotate(t * 0.5 + (p.seed || 0) * 6); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); }
+  else {
+    const sw = SWAY[p.type] ? Math.sin(t * 1.4 + (p.seed || 0) * 9) * SWAY[p.type] : 0;
+    c.save(); c.transform(flip, 0, sw, 1, 0, 0);
+    if (p.type === 'crystal') { c.shadowColor = '#7dd3fc'; c.shadowBlur = 10 + Math.sin(t * 2 + (p.seed || 0) * 9) * 5; }
+    c.drawImage(im, -w / 2, -h, w, h); c.restore();
+    if (p.type === 'lamp' || p.type === 'pipe' && 0) { c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(0, -h + 10, 1, 0, -h + 10, 26); g.addColorStop(0, 'rgba(253,224,138,0.55)'); g.addColorStop(1, 'rgba(253,224,138,0)'); c.fillStyle = g; c.fillRect(-26, -h - 16, 52, 52); c.globalCompositeOperation = 'source-over'; }
+  }
+  c.imageSmoothingEnabled = true; return true;
+};
 
 // ------------------------------------------------------------------ object visuals (interactables)
 const OD = {};
@@ -482,7 +500,7 @@ R.draw = (dt) => {
   for (const dr of draws) {
     if (dr.k === 0) { ctx.drawImage(dr.img, dr.px - HW, dr.py - WH); if (dr.tt === T.HOLLOW && G.revealHollow > 0) { ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; diamond(ctx, dr.px - HW, dr.py - WH, 64, 32); ctx.stroke(); } continue; }
     if (dr.k === 9) { ctx.fillStyle = 'rgba(240,250,255,0.55)'; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(dr.px + Math.sin(t * 9 + k) * 4, dr.py + 10 - k * 18 * dr.h, 8 + k * 2, 10, 0, 0, 7); ctx.fill(); } continue; }
-    if (dr.k === 1) { const [px, py] = A.isoPx(dr.p.x, dr.p.y); const f = PD[dr.p.type]; if (!f) continue; ctx.save(); ctx.translate(px, py); if (dr.p.s && dr.p.type !== 'house' && dr.p.type !== 'dome' && dr.p.type !== 'grandbell') ctx.scale(dr.p.s, dr.p.s); if (!dr.p.onWall) { ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(0, 0, 14, 6, 0, 0, 7); ctx.fill(); } f(ctx, dr.p, t); ctx.restore(); continue; }
+    if (dr.k === 1) { const [px, py] = A.isoPx(dr.p.x, dr.p.y); const f = PD[dr.p.type]; if (!f) continue; ctx.save(); ctx.translate(px, py); if (dr.p.s && dr.p.type !== 'house' && dr.p.type !== 'dome' && dr.p.type !== 'grandbell') ctx.scale(dr.p.s, dr.p.s); if (!dr.p.onWall) { ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(0, 0, 14, 6, 0, 0, 7); ctx.fill(); } if (!A.drawPropSprite(ctx, dr.p, t)) f(ctx, dr.p, t); ctx.restore(); continue; }
     if (dr.k === 2) { const [px, py] = A.isoPx(dr.o.x, dr.o.y); const f = OD[dr.o.kind]; if (!f) continue; ctx.save(); ctx.translate(px, py); f(ctx, dr.o, t); ctx.restore(); continue; }
     if (dr.k === 3) { drawEnt(dr.e, t); continue; }
     if (dr.k === 4) { drawLoot(dr.l, t); continue; }
@@ -510,6 +528,7 @@ R.draw = (dt) => {
   // lighting
   ctx.setTransform(R.dpr, 0, 0, R.dpr, 0, 0);
   drawLight(G, m, B, t, W, H);
+  drawAmbient(m, t, W, H, dt);
   if (F.flash > 0) { ctx.fillStyle = F.flashCol; ctx.globalAlpha = F.flash; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; F.flash = Math.max(0, F.flash - dt * 2.5); }
   if (A.world) A.world.drawScreenFx(ctx, W, H, t);
   // update fx lifetimes
@@ -617,6 +636,48 @@ function drawLight(G, m, B, t, W, H) {
   G.ents.forEach((e) => { if (e.type === 'remote' || e.type === 'companion') L(e.x, e.y, 100, 0.6); });
   lctx.globalCompositeOperation = 'source-over';
   ctx.imageSmoothingEnabled = true; ctx.drawImage(light, 0, 0, W, H);
+}
+// ---- ambient atmosphere per biome (screen-space particles with camera parallax, light shafts, vignette)
+const AMB = {
+  camp: [{ n: 26, k: 'mote', col: '#fde68a', a: 0.5, vy: -6, sz: 1.5 }, { n: 10, k: 'fly', col: '#bef264', night: 1 }],
+  groves: [{ n: 26, k: 'fly', col: '#86efac' }, { n: 14, k: 'leaf', col: '#4d7c5a' }],
+  mining: [{ n: 40, k: 'mote', col: '#fdba74', a: 0.35, vy: 4, sz: 1.5 }],
+  chalk: [{ n: 50, k: 'flake', col: '#f5f5f4', a: 0.55, vx: 14, vy: 10, sz: 2 }],
+  steppes: [{ n: 60, k: 'streak', col: '#fcd34d', a: 0.28, vx: 90, vy: 6 }],
+  trenches: [{ n: 34, k: 'bubble', col: '#7dd3fc', vy: -14 }, { n: 16, k: 'fly', col: '#a78bfa' }],
+  precinct: [{ n: 30, k: 'mote', col: '#fde68a', a: 0.6, vy: -4, sz: 1.5 }], tower: [{ n: 30, k: 'mote', col: '#fde68a', a: 0.6, vy: -4, sz: 1.5 }],
+  peaks: [{ n: 90, k: 'flake', col: '#ffffff', a: 0.85, vx: -18, vy: 34, sz: 2 }],
+  caldera: [{ n: 50, k: 'ember', col: '#fb923c', vy: -26 }, { n: 30, k: 'flake', col: '#57534e', a: 0.6, vx: 6, vy: 12, sz: 2 }],
+  foundry: [{ n: 26, k: 'ember', col: '#fde047', vy: -18 }], spire: [{ n: 40, k: 'mote', col: '#c4b5fd', a: 0.7, vy: -8, sz: 2 }],
+  colosseum: [{ n: 40, k: 'mote', col: '#fcd34d', a: 0.35, vy: 2, sz: 1.5 }],
+};
+const SHAFTS = { groves: '#d9f99d', precinct: '#fef3c7', tower: '#fef3c7', camp: '#fde68a' };
+let ambBiome = null, ambP = [];
+function drawAmbient(m, t, W, H, dt) {
+  const b = m.biome, cfg = AMB[b] || [], night = A.world ? A.world.night() : 0, z = R.zoom;
+  if (ambBiome !== b) { ambBiome = b; ambP = []; cfg.forEach((c, ci) => { for (let i = 0; i < c.n; i++) ambP.push({ ci, x: Math.random() * 2000, y: Math.random() * 1400, ph: Math.random() * 7, r: Math.random() }); }); }
+  if (A.S.settings.fxAlpha <= 0) return;
+  // light shafts (daytime, outdoor)
+  const sc = SHAFTS[b]; if (sc && night < 0.6 && !m.def.dungeon) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let k = 0; k < 4; k++) { const x = ((k * 397 - R.cam.px * 0.15) % (W + 400) + W + 400) % (W + 400) - 200, a = (0.05 + Math.sin(t * 0.4 + k * 2) * 0.025) * (1 - night); const g = ctx.createLinearGradient(x, 0, x - 200, H); g.addColorStop(0, A.hexA(sc, a)); g.addColorStop(1, A.hexA(sc, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 30, 0); ctx.lineTo(x + 40, 0); ctx.lineTo(x - 160, H); ctx.lineTo(x - 300, H); ctx.closePath(); ctx.fill(); } ctx.restore(); }
+  const SW = 2000, SH = 1400;
+  for (const p of ambP) {
+    const c = cfg[p.ci]; if (c.night && night < 0.3) continue;
+    p.x += ((c.vx || 0) + (c.k === 'fly' ? Math.sin(t * 0.7 + p.ph) * 12 : c.k === 'leaf' ? Math.sin(t * 1.5 + p.ph) * 30 : 0)) * dt;
+    p.y += ((c.vy != null ? c.vy : c.k === 'leaf' ? 22 : 0) + (c.k === 'fly' ? Math.cos(t * 0.9 + p.ph) * 10 : 0)) * dt * (0.6 + p.r * 0.8);
+    const sx = ((p.x - R.cam.px * z * 0.9) % SW + SW) % SW - (SW - W) / 2, sy = ((p.y - R.cam.py * z * 0.9) % SH + SH) % SH - (SH - H) / 2;
+    if (sx < -10 || sy < -10 || sx > W + 10 || sy > H + 10) continue;
+    let a = (c.a || 0.8) * (0.5 + p.r * 0.5);
+    if (c.k === 'fly') { a = Math.max(0, Math.sin(t * 2 + p.ph * 3)) * (0.4 + night * 0.6); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, 7); g.addColorStop(0, A.hexA(c.col, a)); g.addColorStop(1, A.hexA(c.col, 0)); ctx.fillStyle = g; ctx.fillRect(sx - 7, sy - 7, 14, 14); ctx.globalCompositeOperation = 'source-over'; continue; }
+    if (c.k === 'ember') { const fl = 0.5 + Math.sin(t * 9 + p.ph * 5) * 0.5; ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = A.hexA(c.col, 0.4 + fl * 0.5); ctx.fillRect(sx, sy, 2, 2); ctx.globalCompositeOperation = 'source-over'; continue; }
+    ctx.globalAlpha = a; ctx.fillStyle = c.col;
+    if (c.k === 'leaf') { ctx.save(); ctx.translate(sx, sy); ctx.rotate(Math.sin(t * 2 + p.ph) * 1.2); ctx.fillRect(-3, -1, 6, 2); ctx.fillStyle = '#86b46a'; ctx.fillRect(-3, -1, 3, 1); ctx.restore(); }
+    else if (c.k === 'streak') ctx.fillRect(sx, sy, 10 + p.r * 14, 1);
+    else if (c.k === 'bubble') { ctx.strokeStyle = c.col; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx + Math.sin(t * 2 + p.ph) * 3, sy, 1.5 + p.r * 2.5, 0, 7); ctx.stroke(); }
+    else { const sz = (c.sz || 1.5) * (0.6 + p.r * 0.7); ctx.fillRect(sx, sy, sz, sz); }
+  }
+  ctx.globalAlpha = 1;
+  // vignette
+  const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.38)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
 }
 function stepFx(dt) {
   F.parts = F.parts.filter((p) => { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vz -= p.g * dt; p.z = Math.max(0, p.z + p.vz * dt); return p.t < p.life; });

@@ -154,7 +154,8 @@ def make(name, spec, seed):
             for img in (G0, G1):
                 for _ in range(18): x, y = rng.integers(0, S, 2); wrapset(img, y, x, hx('#7dd3fc') if rng.random() < .5 else hx('#a78bfa'))
         if st == 'snow':
-            sn = noise(rng, 2.2) > 0.55; G0[sn] = quant(noise(rng, 3), shades('#dfe8f5', 3, 0.85, 1.05), 1)[sn]
+            nz = noise(rng, 2.6); sn = nz > 0.6; G0[sn] = G0[sn] * 0.35 + quant(noise(rng, 3), shades('#c9d4e4', 3, 0.85, 1.02), 1)[sn] * 0.65
+            G0[(nz > 0.57) & ~sn] = G0[(nz > 0.57) & ~sn] * 0.8 + 40
         if st == 'lava': cracks(G0, rng, hx('#1a0f08'), 16, hx('#f97316')); cracks(G1, rng, hx('#1a0f08'), 10, hx('#ea580c'))
         if st == 'sand':
             for img in (G0, G1):
@@ -179,7 +180,9 @@ def make(name, spec, seed):
     if st in ('moss', 'grass'):
         mm = noise(rng, 2.0) > 0.62; WS[mm] = quant(noise(rng, 3), shades('#3f6b45', 3), 1)[mm]
     WA = water(wa, rng)
-    Image.fromarray(strip([G0, G1, P, F, WT, WS, WA])).save(os.path.join(OUT, name + '.webp'), lossless=True)
+    lv = noise(rng, 2.3); LV = quant(lv, [hx('#2a0d05'), hx('#7c2d12'), hx('#ea580c'), hx('#fb923c'), hx('#fde047')], 0.8)
+    crust = noise(rng, 2.0) > 0.58; LV[crust] = quant(noise(rng, 3), shades('#2b1a12', 3, 0.7, 1.2), 1)[crust]
+    Image.fromarray(strip([G0, G1, P, F, WT, WS, WA, LV])).save(os.path.join(OUT, name + '.webp'), lossless=True)
 
 
 if __name__ == '__main__':

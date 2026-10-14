@@ -48,6 +48,9 @@ CR.open = (opt, done) => {
   };
   const renderOpts = () => {
     swatches('body', 'รูปร่าง', [['m', null, 'ชาย'], ['f', null, 'หญิง']], st.body);
+    const pix = !!(A.ASSETS && A.ASSETS['spr_' + st.cls + '_' + st.body]);
+    ['skin', 'hs', 'hair', 'eye'].forEach((k) => (root.querySelector(`.cr-opt[data-k="${k}"]`).style.display = pix ? 'none' : ''));
+    if (pix) { root.querySelector('.cr-opt[data-k="skin"]').insertAdjacentHTML('beforebegin', ''); const n = root.querySelector('.cr-pixnote') || root.querySelector('.cr-opt[data-k="body"]').appendChild(Object.assign(document.createElement('div'), { className: 'cr-pixnote sub' })); n.textContent = 'โมเดลพิกเซลอนิเมะออกแบบตามอาชีพและรูปร่าง (Gemini)'; return; }
     swatches('skin', 'สีผิว', A.SKINS.map((c, i) => [i, c, 'ผิว ' + (i + 1)]), st.skin);
     swatches('hs', 'ทรงผม', A.HAIR_STYLES.map((n, i) => [i, null, n]), st.hs);
     swatches('hair', 'สีผม', A.HAIRS.map(([c, n], i) => [i, c, n]), st.hair);
@@ -69,7 +72,7 @@ CR.open = (opt, done) => {
       <div class="cr-kv"><span>พรสวรรค์อาชีพ</span><b>${c.perkTxt} · ATK +10% เมื่อใช้${wc.th}</b></div>
       <div class="cr-trait mut">${wc.trait}</div>`;
   };
-  const look = () => { const c = A.CLASSES[st.cls]; return { hair: A.HAIRS[st.hair][0], skin: A.SKINS[st.skin], hs: st.hs, body: st.body, eye: A.EYES[st.eye][0], outfit: c.outfit, trim: c.trim, armorW: c.bodyArmor, hood: c.hood && st.hs === 7, shield: c.shield, weapon: c.wcls }; };
+  const look = () => { const c = A.CLASSES[st.cls]; return { spr: st.cls + '_' + st.body, hair: A.HAIRS[st.hair][0], skin: A.SKINS[st.skin], hs: st.hs, body: st.body, eye: A.EYES[st.eye][0], outfit: c.outfit, trim: c.trim, armorW: c.bodyArmor, hood: c.hood && st.hs === 7, shield: c.shield, weapon: c.wcls }; };
   let raf = 0, last = performance.now();
   const draw = (now) => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; st.t += dt; if (st.atk > 0) st.atk -= dt;
@@ -114,7 +117,7 @@ CR.open = (opt, done) => {
   root.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     A.audio && A.audio.ensure && A.audio.ensure();
-    if (b.dataset.cls) { if (edit) return; st.cls = b.dataset.cls; st.atk = 0.45; A.audio && A.audio.bell && A.audio.bell(220 + Object.keys(A.CLASSES).indexOf(st.cls) * 33, 0.07); renderClasses(); return; }
+    if (b.dataset.cls) { if (edit) return; st.cls = b.dataset.cls; st.atk = 0.45; A.audio && A.audio.bell && A.audio.bell(220 + Object.keys(A.CLASSES).indexOf(st.cls) * 33, 0.07); renderClasses(); renderOpts(); return; }
     const k = b.dataset.k;
     if (k) { const v = +b.dataset.v; if (k === 'body') st.body = v === 0 ? 'm' : 'f'; else st[k] = v; renderOpts(); return; }
     switch (b.dataset.a) {

@@ -14,17 +14,17 @@ js = '\n'.join(f'// ---- {p.name}\n' + p.read_text(encoding='utf-8') for p in js
 head, body = tpl.split('<!--BODY-->')
 head = head.replace('<!--HEAD-->', '').replace('/*CSS*/', css)
 assets_dir = root / 'public' / 'assets'
-imgs = sorted(assets_dir.glob('*.jpg')) + sorted(assets_dir.glob('*.png'))
-key = lambda f: f.stem.replace('portrait_', '')
+imgs = sorted(assets_dir.glob('*.jpg')) + sorted(assets_dir.glob('*.png')) + sorted((assets_dir / 'spr').glob('*.webp'))
+key = lambda f: ('spr_' + f.stem) if f.parent.name == 'spr' else f.stem.replace('portrait_', '')
 
 def page(target, inline):
     amap = {}
     for f in imgs:
         if inline:
-            mime = 'image/png' if f.suffix == '.png' else 'image/jpeg'
+            mime = {'.png': 'image/png', '.webp': 'image/webp'}.get(f.suffix, 'image/jpeg')
             amap[key(f)] = f'data:{mime};base64,' + base64.b64encode(f.read_bytes()).decode()
         else:
-            amap[key(f)] = 'assets/' + f.name
+            amap[key(f)] = 'assets/' + f.relative_to(assets_dir).as_posix()
     boot = f'<script>window.AST_TARGET={json.dumps(target)};window.AST_ASSETS={json.dumps(amap)};</script>\n'
     scripts = boot + '<script>\n' + js.replace('</script', '<\\/script') + '\n</script>\n'
     return head, body + scripts

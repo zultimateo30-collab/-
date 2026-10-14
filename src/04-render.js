@@ -89,7 +89,38 @@ A.drawHair = (c, hs, hair, hy, back, old, t, moving) => {
   if (old) { c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(-7, hy - 9, 14, 2); }
 };
 A.SKINS = SKIN.concat(['#f6dcc3', '#5e3b26']);
+// ------------------------------------------------------------------ pixel sprites (Gemini-generated, public/assets/spr)
+const SPRC = {};
+A.sprImg = (key) => { if (!key) return null; let im = SPRC[key]; if (im === undefined) { const src = A.ASSETS && A.ASSETS['spr_' + key]; if (!src) { SPRC[key] = null; return null; } im = SPRC[key] = new Image(); im.src = src; } return im && im.complete && im.naturalWidth ? im : null; };
+A.drawSprite = (c, img, look, an) => {
+  const f = an.face || 1, t = an.walk || 0, big = look.big || 1;
+  const H = 58 * big, W = (img.naturalWidth * H) / img.naturalHeight;
+  const bob = an.moving ? Math.abs(Math.sin(t * 9)) * 2.2 : 0, sq = an.moving ? 1 + Math.sin(t * 18) * 0.03 : 1 + Math.sin(t * 2.2) * 0.015;
+  c.save();
+  if (an.roll) { c.rotate(an.roll * 6.28 * f); c.translate(0, -14); }
+  const sw = an.attacking ? Math.sin((an.swing || 0) * Math.PI) : 0;
+  c.scale(f, 1); c.translate(sw * 5, -bob); c.rotate(sw * 0.16);
+  c.drawImage(img, -W / 2, -H * sq, W, H * sq);
+  if (an.attacking) { const col = (A.ELC && A.ELC[an.el]) || '#e5e7eb'; c.strokeStyle = col; c.globalAlpha = 0.75 * sw; c.lineWidth = 3; c.shadowColor = col; c.shadowBlur = 8; c.beginPath(); c.arc(10, -28, 22, -1.3, -1.3 + 2.4 * (an.swing || 0)); c.stroke(); c.shadowBlur = 0; c.globalAlpha = 1; }
+  c.restore();
+};
+const SPR_H = { organ_strider: 170, gorgoroth: 130, aurelius: 86, spire_boss: 84, phantom: 64, mia: 56, shattered_golem: 74, bell_warden: 64, silt_lurker: 40, slag_crawler: 36, brass_scarab: 36, geyser_toad: 42, void_eel: 50, glass_moth: 44, needle_beak: 44, storm_harpy: 58, screamer_polyp: 50, automaton: 62 };
+A.drawMonSprite = (c, img, e, t) => {
+  const H = (SPR_H[e.kind] || 54) * (SPR_H[e.kind] ? 1 : Math.min(1.6, e.size || 1));
+  const W = (img.naturalWidth * H) / img.naturalHeight;
+  const fly = e.def && (e.def.fly || e.kind === 'glass_moth' || e.kind === 'needle_beak' || e.kind === 'storm_harpy' || e.kind === 'void_eel' || e.kind === 'phantom' || e.kind === 'spire_boss');
+  const bob = fly ? Math.sin(t * 3 + (e.seed || 0)) * 3 - 6 : e.moving ? Math.abs(Math.sin(t * 8)) * 2 : 0;
+  const sq = e.moving ? 1 + Math.sin(t * 16) * 0.03 : 1 + Math.sin(t * 2) * 0.02;
+  const atk = e.atkT > 0 ? Math.sin(Math.min(1, e.swing || 0.5) * Math.PI) : 0;
+  c.save(); c.scale(-(e.face || 1), 1); c.translate(-atk * 6, -bob);
+  if (e.submerged) c.globalAlpha *= 0.35;
+  if (e.def && e.def.boss) { c.shadowColor = 'rgba(181,108,255,.55)'; c.shadowBlur = 12; }
+  c.drawImage(img, -W / 2, -H * sq, W, H * sq); c.shadowBlur = 0;
+  if (e.windUp > 0 || e.tele > 0) { c.globalAlpha = 0.25 + Math.sin(t * 30) * 0.15; c.globalCompositeOperation = 'lighter'; c.drawImage(img, -W / 2, -H * sq, W, H * sq); c.globalCompositeOperation = 'source-over'; }
+  c.restore();
+};
 A.drawHuman = (c, look, an) => {
+  { const si = look && look.spr && A.sprImg(look.spr); if (si) return A.drawSprite(c, si, look, an || {}); }
   // c is translated to feet position; scale already applied
   look = look || {}; an = an || {};
   const f = an.face || 1, back = an.back, t = an.walk || 0, big = look.big || 1;
@@ -434,7 +465,9 @@ function drawEnt(e, t) {
   // shadow
   ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(0, (e.z || 0), 12 * (e.size || 1), 5 * (e.size || 1), 0, 0, 7); ctx.fill();
   if (e.hitFlash > 0) ctx.filter = 'brightness(2.2)';
-  if (e.type === 'mon') { const f = MD[e.def.draw]; ctx.save(); if (e.face && e.def.draw !== 'human' && e.def.draw !== 'thrall') ctx.scale(e.face, 1); if (f) f(ctx, e, t + e.seed); ctx.restore(); if (e.status) drawStatusFx(e, t); }
+  const msp = e.type === 'mon' ? A.sprImg('m_' + e.kind) : null;
+  if (msp) { A.drawMonSprite(ctx, msp, e, t); if (e.status) drawStatusFx(e, t); }
+  else if (e.type === 'mon') { const f = MD[e.def.draw]; ctx.save(); if (e.face && e.def.draw !== 'human' && e.def.draw !== 'thrall') ctx.scale(e.face, 1); if (f) f(ctx, e, t + e.seed); ctx.restore(); if (e.status) drawStatusFx(e, t); }
   else if (e.type === 'fam') { ctx.scale(e.face || 1, 1); A.drawFam(ctx, e.kind, t, e.moving); }
   else if (e.type === 'companion' || e.type === 'npcwalk') A.drawHuman(ctx, e.look, { moving: e.moving, walk: t, face: e.face, attacking: e.atkT > 0, swing: e.swing, el: e.el });
   else if (e.type === 'player' || e.type === 'remote') drawPlayerSprite(e, t);

@@ -116,3 +116,7 @@ A.MOUNTS = {
   tortoise: { name: 'Baby Cauldron-Tortoise', th: 'ลูกเต่าหม้อต้ม', el: 'infra', icon: '🐢', speed: 4.8, hp: 3200, heatSec: 999, poise: 120, faction: null, perk: 'ไม่ร้อนในบึงไอเคอร์ (ลูกของโกกอร์กอน)', price: null }
 };
 })();
+
+// pixel sprite keys for NPCs (public/assets/spr/<key>.webp); missing sprites fall back to the drawn model
+{ const SPR_NPC = { lyra_field: 'lyra', thomas_monk: 'thomas', kelgan_camp: 'kelgan' };
+  for (const k in A.NPCS) if (A.NPCS[k].look) A.NPCS[k].look.spr = SPR_NPC[k] || k; }

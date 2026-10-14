@@ -17,7 +17,7 @@ GM.playerLook = () => {
   const sc = body && body.set ? SET_COL[body.set] : null;
   const custom = cs.outfit && cs.outfit !== 'default';
   const CL = A.CLASSES[s.cls];
-  return { hair: (A.HAIRS[cs.hair || 0] || A.HAIRS[0])[0], skin: A.SKINS[cs.skin || 0], hs: cs.hs || 0, body: cs.body || 'm', eye: (A.EYES[cs.eye || 0] || A.EYES[0])[0], outfit: custom ? C.outfit : sc ? sc[0] : CL ? CL.outfit : C.outfit, trim: custom ? C.trim : sc ? sc[1] : CL ? CL.trim : C.trim, helm: head && head.weight === 'heavy', mask: head && head.id === 'a_drift_mask', hood: head && (head.id === 'a_cantor_cowl' || head.id === 'a_patch_hood'), armorW: A.stats().weight, cape: body && body.set === 'cantor' ? '#7f1d1d' : null, shield: !!eq.offhand };
+  return { spr: s.cls ? s.cls + '_' + (cs.body || 'm') : null, hair: (A.HAIRS[cs.hair || 0] || A.HAIRS[0])[0], skin: A.SKINS[cs.skin || 0], hs: cs.hs || 0, body: cs.body || 'm', eye: (A.EYES[cs.eye || 0] || A.EYES[0])[0], outfit: custom ? C.outfit : sc ? sc[0] : CL ? CL.outfit : C.outfit, trim: custom ? C.trim : sc ? sc[1] : CL ? CL.trim : C.trim, helm: head && head.weight === 'heavy', mask: head && head.id === 'a_drift_mask', hood: head && (head.id === 'a_cantor_cowl' || head.id === 'a_patch_hood'), armorW: A.stats().weight, cape: body && body.set === 'cantor' ? '#7f1d1d' : null, shield: !!eq.offhand };
 };
 // ------------------------------------------------------------------ travel
 GM.travel = (id, pos, force, cb) => {

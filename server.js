@@ -1,4 +1,4 @@
-// Promilia Online — เซิร์ฟเวอร์เกม (เสิร์ฟหน้าเว็บ + WebSocket รีเลย์ผู้เล่น)
+// ASTERFALL Online — เซิร์ฟเวอร์เกม (เสิร์ฟหน้าเว็บ + WebSocket รีเลย์ผู้เล่น)
 // รัน: npm install && npm start   (ค่าเริ่มต้นพอร์ต 8080 หรือตามตัวแปร PORT)
 const http = require('http');
 const fs = require('fs');
@@ -75,4 +75,4 @@ setInterval(() => {
   for (const c of wss.clients) { if (!c.isAlive) { c.terminate(); continue; } c.isAlive = false; try { c.ping(); } catch (e) {} }
 }, 30000);
 
-server.listen(PORT, () => console.log('Promilia Online รันที่พอร์ต ' + PORT));
+server.listen(PORT, () => console.log('ASTERFALL Online รันที่พอร์ต ' + PORT));

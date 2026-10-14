@@ -1,4 +1,4 @@
-# Promilia Online — คู่มือเปิดเกมออนไลน์
+# ASTERFALL Online — คู่มือเปิดเกมออนไลน์
 
 โฟลเดอร์นี้คือเกม + เซิร์ฟเวอร์ครบชุด เมื่ออัปขึ้นโฮสต์แล้ว ใครเปิดลิงก์ก็เล่นได้และเห็นกันแบบเรียลไทม์
 
@@ -8,7 +8,7 @@
 3. สมัคร render.com ด้วยบัญชี GitHub แล้วกด New → Web Service เลือก repository นี้
    (หรือ New → Blueprint ถ้าอยากให้อ่านค่าจาก render.yaml อัตโนมัติ)
 4. ตั้งค่า: Runtime = Node, Build Command = `npm install`, Start Command = `npm start`, Plan = Free
-5. รอ build เสร็จ จะได้ลิงก์ เช่น https://promilia-online.onrender.com ส่งให้เพื่อนได้เลย
+5. รอ build เสร็จ จะได้ลิงก์ เช่น https://9an1u1niuk.onrender.com ส่งให้เพื่อนได้เลย
 
 หมายเหตุ: แพ็กเกจฟรีของ Render จะหลับเมื่อไม่มีคนเข้าสักพัก เปิดครั้งแรกอาจรอประมาณ 1 นาที ถ้าอยากให้ตื่นตลอดต้องใช้แพ็กเกจเสียเงิน
 

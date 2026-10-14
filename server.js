@@ -40,7 +40,7 @@ const num = (v, lo = -1e9, hi = 1e9, d = 0) => (typeof v === 'number' && isFinit
 const bool = (v) => !!v;
 const col = (v) => (typeof v === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(v) ? v : null);
 const S = {
-  state: { n: [esc, 16], lv: [num, 1, 60], x: [num, 0, 200], y: [num, 0, 200], m: [id, 16], f: [num, -1, 1], mv: [bool], a: [bool], hp: [num, 0, 1e7], mhp: [num, 1, 1e7], mt: [id, 12], wc: [id, 12], el: [id, 6], ws: [id, 12], ti: [esc, 32], pw: [num, 0, 1e9], g: [esc, 20], ch: [id, 12], hair: [col], out: [col], trim: [col], back: [id, 10], ar: [id, 6], pr: [num, 0, 5000] },
+  state: { n: [esc, 16], lv: [num, 1, 60], x: [num, 0, 200], y: [num, 0, 200], m: [id, 16], f: [num, -1, 1], mv: [bool], a: [bool], hp: [num, 0, 1e7], mhp: [num, 1, 1e7], mt: [id, 12], wc: [id, 12], el: [id, 6], ws: [id, 12], ti: [esc, 32], pw: [num, 0, 1e9], g: [esc, 20], ch: [id, 12], hair: [col], sk: [col], hs: [num, 0, 9], bd: [id, 1], ey: [col], out: [col], trim: [col], back: [id, 10], ar: [id, 6], pr: [num, 0, 5000] },
   chat: { n: [esc, 16], msg: [esc, 140], ch: [id, 10], to: [esc, 16] },
   fx: { k: [id, 16], x: [num, 0, 200], y: [num, 0, 200], m: [id, 16] },
   req: { n: [esc, 16], kind: [id, 10], to: [esc, 16], ans: [id, 8] },

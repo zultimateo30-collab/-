@@ -272,3 +272,27 @@ A.HAIRS = [['#e5e7eb', 'เงินผลึก'], ['#1f2937', 'ดำถ่า
 A.itemName = (id) => { const d = I[id]; return d ? d.name : id; };
 A.isEquip = (d) => d && ['weapon', 'armor', 'shield', 'relic', 'fork', 'tack'].includes(d.type);
 })();
+
+// ------------------------------------------------------------------ playable classes (อาชีพ)
+// stats: bars 1-5 for the creation screen; attrs: one-time attribute bonus; perk: permanent bonus (attr or sub-stat %)
+A.CLASSES = {
+  bellwarden: { th: 'ผู้พิทักษ์ระฆัง', en: 'Bellwarden', icon: '🔔', wcls: 'hammer', weapon: 'w_rust_clapper', shield: false, path: 'p', role: 'แทงก์ / ทุบหมู่',
+    desc: 'อดีตผู้เฝ้าหอระฆังแห่งออร์โธด็อกซี ทุบค้อนระฆังลงพื้นจนเกิดคลื่นอินฟราซาวด์สตั๊นศัตรูทั้งวง ทนทานที่สุด แต่ช้า',
+    attrs: { RES: 3, HAR: 1 }, perk: { PERCENT_HP: 12, PERCENT_DEF: 8 }, perkTxt: 'HP +12%, DEF +8%', bars: { atk: 4, def: 5, spd: 1, rng: 1, diff: 1 }, outfit: '#57534e', trim: '#c9a14a', hs: 0, bodyArmor: 'heavy' },
+  resonant: { th: 'นักดาบผลึกเสียง', en: 'Resonant Blade', icon: '🗡️', wcls: 'broadsword', weapon: 'w_tin_sword', shield: true, path: 'p', role: 'สมดุล / ฟันกวาด',
+    desc: 'นักดาบรับจ้างจากชายแดน ฟันกวาดเป็นวงกว้างและคลื่นสะท้อนซ้ำ มีโล่ทองเหลืองกันตัว เหมาะกับผู้เล่นใหม่',
+    attrs: { RES: 2, TIM: 2 }, perk: { PERCENT_ATK: 6, PERCENT_DEF: 6 }, perkTxt: 'ATK +6%, DEF +6%', bars: { atk: 3, def: 4, spd: 3, rng: 2, diff: 1 }, outfit: '#334155', trim: '#93c5fd', hs: 3 },
+  duelist: { th: 'นักดวลส้อมเสียง', en: 'Tuning Duelist', icon: '🤺', wcls: 'estoc', weapon: 'w_reed_estoc', path: 'h', role: 'ดาเมจเดี่ยว / คล่องแคล่ว',
+    desc: 'นักดวลจากหอดนตรีชั้นสูง แทงเร็วด้วยคลื่นอัลตราซาวด์ทะลุเกราะ หลบหลีกไว เน้นจังหวะบีตให้แม่น',
+    attrs: { TIM: 3, PIT: 1 }, perk: { CRIT_RATE: 6, SPEED: 5 }, perkTxt: 'คริติคอล +6%, ความเร็ว +5%', bars: { atk: 4, def: 2, spd: 5, rng: 2, diff: 3 }, outfit: '#1e3a8a', trim: '#e5e7eb', hs: 2 },
+  reaper: { th: 'ผู้เก็บเกี่ยวความเงียบ', en: 'Hush Reaper', icon: '⚰️', wcls: 'scythe', weapon: 'w_bent_sickle', path: 't', role: 'ลอบสังหาร / คริติคอล',
+    desc: 'ผู้ถือเคียวคลื่นสุญญากาศจากเผ่าคนไร้คลื่น สังหารเงียบไม่ให้ศัตรูส่งเสียงเรียกพวก คริติคอลรุนแรง',
+    attrs: { SIL: 3, PIT: 1 }, perk: { CRIT_DMG: 20, CRIT_RATE: 3 }, perkTxt: 'แรงคริติคอล +20%, คริติคอล +3%', bars: { atk: 5, def: 1, spd: 4, rng: 2, diff: 4 }, outfit: '#1f2937', trim: '#64748b', hs: 7, hood: true },
+  chime_mage: { th: 'นักเวทกังวาน', en: 'Chime-Mage', icon: '🪄', wcls: 'staff', weapon: 'w_copper_rod', path: 'h', role: 'เวทระยะไกล / ซัพพอร์ต',
+    desc: 'นักวิชาการสายนอกรีตแห่งโรงเรียนโอเวอร์โทน ใช้คทาเฟืองหมุนยิงคลื่นฮาร์มอนิกระยะไกล บัฟและดีบัฟวงกว้าง',
+    attrs: { HAR: 3, PIT: 1 }, perk: { PERCENT_ATK: 8, EFFECT_HIT: 10 }, perkTxt: 'ATK +8%, โอกาสติดสถานะ +10%', bars: { atk: 4, def: 1, spd: 2, rng: 5, diff: 2 }, outfit: '#4c1d95', trim: '#facc15', hs: 1 },
+  pulse_monk: { th: 'นักพรตชีพจร', en: 'Pulse Monk', icon: '🥊', wcls: 'knuckles', weapon: 'w_brass_knuckle', path: 'p', role: 'ต่อยรัว / คอมโบ',
+    desc: 'นักพรตแห่งอารามชีพจรที่ฝึกหมัดตามจังหวะหัวใจ ต่อยรัวสะสมความถี่ ครบ 5 หมัดระเบิดสั่นกระดูก',
+    attrs: { RES: 1, TIM: 2, SIL: 1 }, perk: { SPEED: 8, PERCENT_HP: 5 }, perkTxt: 'ความเร็ว +8%, HP +5%', bars: { atk: 3, def: 3, spd: 5, rng: 1, diff: 3 }, outfit: '#7c2d12', trim: '#fbbf24', hs: 5 }
+};
+A.EYES = [['#111111', 'ดำ'], ['#3aa8ff', 'ฟ้าคราม'], ['#b56cff', 'ม่วงโอเวอร์โทน'], ['#facc15', 'ทองอำพัน'], ['#ef4444', 'แดงไอเคอร์'], ['#22c55e', 'เขียวมรกต']];

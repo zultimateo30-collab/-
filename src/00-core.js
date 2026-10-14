@@ -108,7 +108,7 @@ A.defaultState = () => ({
   hud: {}, daily: { date: '', kills: 0, harvest: 0, brew: 0, claimed: {} }, weekly: { week: '', boss: 0, keystone: 0, claimed: {} }, fatigue: { date: '', sec: 0 },
   mentor: { honor: 0, week: '', weekHonor: 0, apprentice: null }, pioneer: { granted: false, shopWeek: '', bought: { shard: 0, crystal: 0 } },
   craft: { insp: 5, res: 5, crafts: 10, xp: 0 }, work: { week: '', publicUsed: 0, orders: [] }, codex: { seen: {}, kills: {} }, prd: {}, econ: { date: '', faucet: 0, sink: 0 },
-  onboarding: 0, cosmetics: { owned: ['default'], look: { hair: 0, outfit: 0, back: null, weaponSkin: null } }, wardrobeSaved: null,
+  onboarding: 0, cls: null, cosmetics: { owned: ['default'], look: { hair: 0, outfit: 0, back: null, weaponSkin: null, hs: 0, skin: 0, body: 'm', eye: 0 } }, wardrobeSaved: null,
   gambit: { mode: 'stationary', hpPot: 45, useUlt: true, aoe: 3, warpHp: 15 }, playSec: 0, lastSave: Date.now()
 });
 A.S = A.defaultState();

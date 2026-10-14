@@ -322,6 +322,40 @@ body.touch #chatLog{height:84px}
 }
 body.colorblind-prot{--hp1:#3b82f6;--red:#f59e0b;--green:#3b82f6}
 body.colorblind-trit{--ultra:#ef4444;--gold:#ec4899}
+/* character creator */
+#creator{position:fixed;inset:0;z-index:310;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 30% 40%,rgba(30,58,138,.55),rgba(2,4,10,.96) 70%);padding:12px;transition:opacity .4s;overflow:auto}
+#creator.gone{opacity:0;pointer-events:none}
+.cr-panel{width:min(1040px,100%);max-height:100%;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(15,23,42,.92),rgba(2,6,23,.95));border:1px solid rgba(201,161,74,.55);border-radius:14px;box-shadow:0 0 40px rgba(58,168,255,.18),inset 0 0 0 1px rgba(255,255,255,.04)}
+.cr-head{padding:14px 18px 8px;border-bottom:1px solid rgba(201,161,74,.25)}
+.cr-head h2{margin:0;font:800 22px 'Cinzel',Georgia,serif;letter-spacing:.08em;color:#facc15}
+.cr-body{display:grid;grid-template-columns:300px 1fr;gap:16px;padding:10px 18px;overflow:auto;min-height:0}
+.cr-stage{position:relative;border-radius:12px;background:linear-gradient(180deg,#0b1224,#111827);border:1px solid rgba(58,168,255,.25)}
+.cr-stage canvas{display:block;height:230px;width:auto;margin:0 auto}
+.cr-turn{position:absolute;left:6px;right:6px;bottom:6px;display:flex;gap:6px;justify-content:center}
+.cr-turn .btn{padding:4px 8px;font-size:12px}
+.cr-lbl{display:block;margin:7px 0 3px;font-size:12px;color:#93c5fd;letter-spacing:.06em}
+#crName{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid rgba(201,161,74,.5);background:#0b1224;color:#f8fafc;font:600 15px var(--font-b)}
+#crName.bad{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.35)}
+.cr-sw{display:flex;flex-wrap:wrap;gap:6px}
+.cr-sw .sw{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0}
+.cr-sw .sw.on{border-color:#facc15;box-shadow:0 0 0 2px rgba(250,204,21,.4)}
+.cr-sw .chip{padding:4px 10px;border-radius:999px;border:1px solid rgba(148,163,184,.35);background:#0f172a;color:#cbd5e1;cursor:pointer;font-size:12px}
+.cr-sw .chip.on{background:#3b2f12;border-color:#facc15;color:#fde68a}
+.cr-classes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cr-cls{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:10px;border:1px solid rgba(148,163,184,.3);background:#0f172a;color:#e2e8f0;cursor:pointer;transition:transform .15s,border-color .15s}
+.cr-cls:hover{transform:translateY(-2px);border-color:rgba(250,204,21,.6)}
+.cr-cls .ic{font-size:26px}.cr-cls small{color:#94a3b8;font-size:11px}
+.cr-cls.on{border-color:#facc15;background:linear-gradient(180deg,#3b2f12,#0f172a);box-shadow:0 0 14px rgba(250,204,21,.25)}
+.cr-cls.lock{opacity:.35;cursor:not-allowed}
+.cr-info{margin-top:12px;padding:12px 14px;border-radius:10px;background:rgba(15,23,42,.7);border:1px solid rgba(58,168,255,.2)}
+.cr-info h3{margin:0 0 4px;color:#fde68a}.cr-info p{margin:6px 0 10px;color:#cbd5e1;line-height:1.55}
+.cr-role{display:inline-block;padding:2px 8px;border-radius:6px;background:#1e3a8a;color:#bfdbfe;font-size:12px}
+.cr-bar{display:flex;align-items:center;gap:8px;margin:3px 0;font-size:12px}.cr-bar span{width:64px;color:#94a3b8}
+.cr-bar i{display:flex;gap:3px}.cr-bar em{width:22px;height:7px;border-radius:2px;background:#1f2937}.cr-bar em.f{background:linear-gradient(90deg,#facc15,#f59e0b)}
+.cr-kv{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dashed rgba(148,163,184,.15);font-size:13px}.cr-kv span{color:#94a3b8}.cr-kv b{text-align:right}
+.cr-trait{margin-top:8px;font-size:12px}
+.cr-foot{display:flex;justify-content:flex-end;gap:10px;padding:10px 18px 14px;border-top:1px solid rgba(201,161,74,.25)}
+@media (max-width:760px){.cr-body{grid-template-columns:1fr}.cr-classes{grid-template-columns:repeat(2,1fr)}.cr-stage canvas{height:200px}}
 </style>
 </head>
 <body>
@@ -527,7 +561,7 @@ A.defaultState = () => ({
   hud: {}, daily: { date: '', kills: 0, harvest: 0, brew: 0, claimed: {} }, weekly: { week: '', boss: 0, keystone: 0, claimed: {} }, fatigue: { date: '', sec: 0 },
   mentor: { honor: 0, week: '', weekHonor: 0, apprentice: null }, pioneer: { granted: false, shopWeek: '', bought: { shard: 0, crystal: 0 } },
   craft: { insp: 5, res: 5, crafts: 10, xp: 0 }, work: { week: '', publicUsed: 0, orders: [] }, codex: { seen: {}, kills: {} }, prd: {}, econ: { date: '', faucet: 0, sink: 0 },
-  onboarding: 0, cosmetics: { owned: ['default'], look: { hair: 0, outfit: 0, back: null, weaponSkin: null } }, wardrobeSaved: null,
+  onboarding: 0, cls: null, cosmetics: { owned: ['default'], look: { hair: 0, outfit: 0, back: null, weaponSkin: null, hs: 0, skin: 0, body: 'm', eye: 0 } }, wardrobeSaved: null,
   gambit: { mode: 'stationary', hpPot: 45, useUlt: true, aoe: 3, warpHp: 15 }, playSec: 0, lastSave: Date.now()
 });
 A.S = A.defaultState();
@@ -916,6 +950,30 @@ A.HAIRS = [['#e5e7eb', 'เงินผลึก'], ['#1f2937', 'ดำถ่า
 A.itemName = (id) => { const d = I[id]; return d ? d.name : id; };
 A.isEquip = (d) => d && ['weapon', 'armor', 'shield', 'relic', 'fork', 'tack'].includes(d.type);
 })();
+
+// ------------------------------------------------------------------ playable classes (อาชีพ)
+// stats: bars 1-5 for the creation screen; attrs: one-time attribute bonus; perk: permanent bonus (attr or sub-stat %)
+A.CLASSES = {
+  bellwarden: { th: 'ผู้พิทักษ์ระฆัง', en: 'Bellwarden', icon: '🔔', wcls: 'hammer', weapon: 'w_rust_clapper', shield: false, path: 'p', role: 'แทงก์ / ทุบหมู่',
+    desc: 'อดีตผู้เฝ้าหอระฆังแห่งออร์โธด็อกซี ทุบค้อนระฆังลงพื้นจนเกิดคลื่นอินฟราซาวด์สตั๊นศัตรูทั้งวง ทนทานที่สุด แต่ช้า',
+    attrs: { RES: 3, HAR: 1 }, perk: { PERCENT_HP: 12, PERCENT_DEF: 8 }, perkTxt: 'HP +12%, DEF +8%', bars: { atk: 4, def: 5, spd: 1, rng: 1, diff: 1 }, outfit: '#57534e', trim: '#c9a14a', hs: 0, bodyArmor: 'heavy' },
+  resonant: { th: 'นักดาบผลึกเสียง', en: 'Resonant Blade', icon: '🗡️', wcls: 'broadsword', weapon: 'w_tin_sword', shield: true, path: 'p', role: 'สมดุล / ฟันกวาด',
+    desc: 'นักดาบรับจ้างจากชายแดน ฟันกวาดเป็นวงกว้างและคลื่นสะท้อนซ้ำ มีโล่ทองเหลืองกันตัว เหมาะกับผู้เล่นใหม่',
+    attrs: { RES: 2, TIM: 2 }, perk: { PERCENT_ATK: 6, PERCENT_DEF: 6 }, perkTxt: 'ATK +6%, DEF +6%', bars: { atk: 3, def: 4, spd: 3, rng: 2, diff: 1 }, outfit: '#334155', trim: '#93c5fd', hs: 3 },
+  duelist: { th: 'นักดวลส้อมเสียง', en: 'Tuning Duelist', icon: '🤺', wcls: 'estoc', weapon: 'w_reed_estoc', path: 'h', role: 'ดาเมจเดี่ยว / คล่องแคล่ว',
+    desc: 'นักดวลจากหอดนตรีชั้นสูง แทงเร็วด้วยคลื่นอัลตราซาวด์ทะลุเกราะ หลบหลีกไว เน้นจังหวะบีตให้แม่น',
+    attrs: { TIM: 3, PIT: 1 }, perk: { CRIT_RATE: 6, SPEED: 5 }, perkTxt: 'คริติคอล +6%, ความเร็ว +5%', bars: { atk: 4, def: 2, spd: 5, rng: 2, diff: 3 }, outfit: '#1e3a8a', trim: '#e5e7eb', hs: 2 },
+  reaper: { th: 'ผู้เก็บเกี่ยวความเงียบ', en: 'Hush Reaper', icon: '⚰️', wcls: 'scythe', weapon: 'w_bent_sickle', path: 't', role: 'ลอบสังหาร / คริติคอล',
+    desc: 'ผู้ถือเคียวคลื่นสุญญากาศจากเผ่าคนไร้คลื่น สังหารเงียบไม่ให้ศัตรูส่งเสียงเรียกพวก คริติคอลรุนแรง',
+    attrs: { SIL: 3, PIT: 1 }, perk: { CRIT_DMG: 20, CRIT_RATE: 3 }, perkTxt: 'แรงคริติคอล +20%, คริติคอล +3%', bars: { atk: 5, def: 1, spd: 4, rng: 2, diff: 4 }, outfit: '#1f2937', trim: '#64748b', hs: 7, hood: true },
+  chime_mage: { th: 'นักเวทกังวาน', en: 'Chime-Mage', icon: '🪄', wcls: 'staff', weapon: 'w_copper_rod', path: 'h', role: 'เวทระยะไกล / ซัพพอร์ต',
+    desc: 'นักวิชาการสายนอกรีตแห่งโรงเรียนโอเวอร์โทน ใช้คทาเฟืองหมุนยิงคลื่นฮาร์มอนิกระยะไกล บัฟและดีบัฟวงกว้าง',
+    attrs: { HAR: 3, PIT: 1 }, perk: { PERCENT_ATK: 8, EFFECT_HIT: 10 }, perkTxt: 'ATK +8%, โอกาสติดสถานะ +10%', bars: { atk: 4, def: 1, spd: 2, rng: 5, diff: 2 }, outfit: '#4c1d95', trim: '#facc15', hs: 1 },
+  pulse_monk: { th: 'นักพรตชีพจร', en: 'Pulse Monk', icon: '🥊', wcls: 'knuckles', weapon: 'w_brass_knuckle', path: 'p', role: 'ต่อยรัว / คอมโบ',
+    desc: 'นักพรตแห่งอารามชีพจรที่ฝึกหมัดตามจังหวะหัวใจ ต่อยรัวสะสมความถี่ ครบ 5 หมัดระเบิดสั่นกระดูก',
+    attrs: { RES: 1, TIM: 2, SIL: 1 }, perk: { SPEED: 8, PERCENT_HP: 5 }, perkTxt: 'ความเร็ว +8%, HP +5%', bars: { atk: 3, def: 3, spd: 5, rng: 1, diff: 3 }, outfit: '#7c2d12', trim: '#fbbf24', hs: 5 }
+};
+A.EYES = [['#111111', 'ดำ'], ['#3aa8ff', 'ฟ้าคราม'], ['#b56cff', 'ม่วงโอเวอร์โทน'], ['#facc15', 'ทองอำพัน'], ['#ef4444', 'แดงไอเคอร์'], ['#22c55e', 'เขียวมรกต']];
 
 // ---- 02-world.js
 // =====================================================================
@@ -1489,6 +1547,25 @@ function buildTiles(biome) {
 
 // ------------------------------------------------------------------ human sprite (players / npcs / humanoid monsters)
 const SKIN = ['#f1c9a5', '#d9a27a', '#b07a55', '#8a5a3c'];
+// hair styles: 0 short, 1 long, 2 ponytail, 3 spiky, 4 bun, 5 mohawk, 6 braid, 7 shaved
+A.HAIR_STYLES = ['สั้นเรียบ', 'ยาวสยาย', 'หางม้า', 'ชี้ฟู', 'มวยผม', 'โมฮอว์ก', 'เปียยาว', 'เกรียน'];
+A.drawHair = (c, hs, hair, hy, back, old, t, moving) => {
+  const sway = Math.sin((t || 0) * 9) * (moving ? 1.5 : 0.4);
+  c.fillStyle = hair;
+  const cap = (a0, a1) => { c.beginPath(); c.arc(0, hy - 2, 9, Math.PI * a0, Math.PI * a1); c.fill(); };
+  switch (hs) {
+    case 1: cap(back ? 0 : 1.0, back ? 2 : 2.0); c.beginPath(); c.moveTo(-9, hy - 3); c.quadraticCurveTo(-11, hy + 10, -8 + sway * 0.3, hy + 17); c.lineTo(-3, hy + 8); c.lineTo(-6, hy - 2); c.fill(); c.beginPath(); c.moveTo(9, hy - 3); c.quadraticCurveTo(11, hy + 10, 8 + sway * 0.3, hy + 17); c.lineTo(4, hy + 8); c.lineTo(6, hy - 2); c.fill(); if (back) { c.fillRect(-8, hy - 2, 16, 18); } break;
+    case 2: cap(back ? 0 : 1.05, back ? 2 : 1.95); c.beginPath(); c.moveTo(-6, hy - 7); c.quadraticCurveTo(-16 - sway, hy - 2, -13 - sway, hy + 12); c.quadraticCurveTo(-10, hy + 2, -4, hy - 5); c.fill(); break;
+    case 3: cap(back ? 0 : 1.05, back ? 2 : 1.95); for (let k = 0; k < 5; k++) { const a = Math.PI * (1.1 + k * 0.2); c.beginPath(); c.moveTo(Math.cos(a - 0.2) * 8, hy - 2 + Math.sin(a - 0.2) * 8); c.lineTo(Math.cos(a) * 15, hy - 2 + Math.sin(a) * 15); c.lineTo(Math.cos(a + 0.2) * 8, hy - 2 + Math.sin(a + 0.2) * 8); c.fill(); } break;
+    case 4: cap(back ? 0 : 1.05, back ? 2 : 1.95); c.beginPath(); c.arc(0, hy - 12, 5, 0, 7); c.fill(); c.fillStyle = '#c9a14a'; c.fillRect(-5, hy - 10, 10, 1.5); break;
+    case 5: c.beginPath(); c.arc(0, hy - 2, 9, Math.PI * 1.15, Math.PI * 1.85); c.fill(); c.beginPath(); c.moveTo(-3, hy - 9); for (let k = 0; k < 4; k++) { c.lineTo(-2 + k * 2, hy - 17 + (k % 2) * 3); } c.lineTo(4, hy - 9); c.fill(); break;
+    case 6: cap(back ? 0 : 1.05, back ? 2 : 1.95); for (let k = 0; k < 5; k++) { c.beginPath(); c.arc(-7 + sway * 0.2 * k / 4 + (k % 2 ? -1 : 1), hy + 2 + k * 4, 2.6, 0, 7); c.fill(); } break;
+    case 7: c.globalAlpha = 0.55; cap(back ? 0 : 1.0, back ? 2 : 2.0); c.globalAlpha = 1; break;
+    default: cap(back ? 0 : 1.05, back ? 2 : 1.95); if (!back) { c.beginPath(); c.moveTo(-9, hy - 2); c.quadraticCurveTo(-11, hy + 6, -7, hy + 8); c.lineTo(-6, hy - 2); c.fill(); }
+  }
+  if (old) { c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(-7, hy - 9, 14, 2); }
+};
+A.SKINS = SKIN.concat(['#f6dcc3', '#5e3b26']);
 A.drawHuman = (c, look, an) => {
   // c is translated to feet position; scale already applied
   look = look || {}; an = an || {};
@@ -1503,7 +1580,8 @@ A.drawHuman = (c, look, an) => {
   c.fillStyle = '#1f1a17'; c.fillRect(-6.5, -2 + leg * 0.25, 6, 3); c.fillRect(0.5, -2 - leg * 0.25, 6, 3);
   // body
   const by = -31 - bob;
-  c.fillStyle = out; c.beginPath(); c.moveTo(-9, by + 3); c.quadraticCurveTo(0, by - 3, 9, by + 3); c.lineTo(8, by + 19); c.lineTo(-8, by + 19); c.closePath(); c.fill();
+  const fem = look.body === 'f', sh = fem ? 7.5 : 9;
+  c.fillStyle = out; c.beginPath(); c.moveTo(-sh, by + 3); c.quadraticCurveTo(0, by - 3, sh, by + 3); if (fem) { c.lineTo(5.5, by + 11); c.lineTo(8.5, by + 19); c.lineTo(-8.5, by + 19); c.lineTo(-5.5, by + 11); } else { c.lineTo(8, by + 19); c.lineTo(-8, by + 19); } c.closePath(); c.fill();
   if (look.apron) { c.fillStyle = '#6b4a2b'; c.fillRect(-6, by + 6, 12, 15); }
   if (look.chitin) { c.fillStyle = '#b45309'; for (let k = 0; k < 3; k++) c.fillRect(-7, by + 5 + k * 5, 14, 2); }
   c.fillStyle = trim; c.fillRect(-8, by + 15, 16, 2.5); c.fillRect(-1, by + 3, 2, 12);
@@ -1514,10 +1592,10 @@ A.drawHuman = (c, look, an) => {
   // head
   const hy = by - 7;
   c.fillStyle = skin; c.beginPath(); c.arc(0, hy, 8.5, 0, 7); c.fill();
-  if (!back) { c.fillStyle = '#111'; if (look.mask) { c.fillStyle = '#9ca3af'; c.fillRect(-6, hy - 4, 13, 5); c.fillStyle = '#e5e7eb'; c.fillRect(-6, hy - 4, 13, 1.5); } else { c.fillRect(2, hy - 1.5, 2, 2.5); c.fillRect(-3, hy - 1.5, 2, 2.5); } }
+  if (!back) { c.fillStyle = '#111'; if (look.mask) { c.fillStyle = '#9ca3af'; c.fillRect(-6, hy - 4, 13, 5); c.fillStyle = '#e5e7eb'; c.fillRect(-6, hy - 4, 13, 1.5); } else { c.fillStyle = look.eye || '#111'; c.fillRect(2, hy - 1.5, 2, 2.5); c.fillRect(-3, hy - 1.5, 2, 2.5); if (look.scar) { c.strokeStyle = 'rgba(120,40,30,.8)'; c.lineWidth = 1; c.beginPath(); c.moveTo(3, hy - 5); c.lineTo(6, hy + 3); c.stroke(); } } }
   if (look.helm) { c.fillStyle = shade(trim, 1.15); c.beginPath(); c.arc(0, hy - 1, 9.5, Math.PI, 0); c.fill(); c.fillRect(-9.5, hy - 1, 19, 3); c.fillStyle = '#111'; if (!back) c.fillRect(-1, hy + 1, 7, 1.5); }
   else if (look.hood) { c.fillStyle = shade(out, 0.85); c.beginPath(); c.arc(0, hy - 1, 10, Math.PI * 0.9, Math.PI * 2.1); c.lineTo(9, hy + 6); c.lineTo(-9, hy + 6); c.fill(); }
-  else { c.fillStyle = hair; c.beginPath(); c.arc(0, hy - 2, 9, Math.PI * (back ? 0 : 1.05), Math.PI * (back ? 2 : 1.95)); c.fill(); if (!back) { c.beginPath(); c.moveTo(-9, hy - 2); c.quadraticCurveTo(-11, hy + 6, -7, hy + 8); c.lineTo(-6, hy - 2); c.fill(); } if (look.old) { c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(-7, hy - 9, 14, 2); } }
+  else A.drawHair(c, look.hs || 0, hair, hy, back, look.old, t, an.moving);
   if (look.beard && !back) { c.fillStyle = look.old ? '#d6d3d1' : shade(hair, 0.9); c.beginPath(); c.moveTo(-5, hy + 3); c.quadraticCurveTo(0, hy + 13, 5, hy + 3); c.fill(); }
   // weapon & front arm
   const wcls = an.weapon || look.weapon;
@@ -1987,6 +2065,9 @@ A.stats = () => {
   // titles
   const tt = S.activeTitle && A.TITLES ? A.TITLES[S.activeTitle] : null;
   if (tt && tt.bonus) for (const k in tt.bonus) if (st.attrBonus[k] != null) st.attrBonus[k] += tt.bonus[k]; else sub[k] = (sub[k] || 0) + tt.bonus[k];
+  // class perk + weapon mastery
+  const CL = A.CLASSES && A.CLASSES[S.cls];
+  if (CL) { for (const k in CL.perk) if (st.attrBonus[k] != null) st.attrBonus[k] += CL.perk[k]; else sub[k] = (sub[k] || 0) + CL.perk[k]; if (st.wcls === CL.wcls) sub.PERCENT_ATK += 10; st.cls = CL; }
   // set bonuses
   for (const k in st.sets) { const n = st.sets[k], SD = A.SETS[k]; if (n >= 2) st.setBonus.push(SD.th + ' (2): ' + SD.b2); if (n >= 4 && SD.b4 !== '-') st.setBonus.push(SD.th + ' (4): ' + SD.b4); }
   const set2 = (k) => (st.sets[k] || 0) >= 2, set4 = (k) => (st.sets[k] || 0) >= 4;
@@ -3625,7 +3706,7 @@ W.wardrobe = { title: 'ตู้เสื้อผ้า & Gold-to-Cosmetic Vaul
   const list = h('div');
   for (const k in A.COSMETICS) { const C = A.COSMETICS[k]; const own = cs.owned.includes(k); const kind = C.back ? 'back' : C.weaponSkin ? 'weaponSkin' : C.mountSkin ? 'mountSkin' : 'outfit'; const on = (kind === 'outfit' && cs.look.outfit === k) || cs.look[kind] === (C.back || C.weaponSkin || C.mountSkin);
     list.append(h('div.card.row', { style: 'justify-content:space-between' }, h('span', null, (on ? '✓ ' : '') + C.n), own ? h('button.btn.sm', { onclick: () => { if (kind === 'outfit') cs.look.outfit = k; else cs.look[kind] = on ? null : C.back || C.weaponSkin || C.mountSkin; A.net.sendState(true); U.refresh('wardrobe'); } }, on ? 'ถอด' : 'สวม') : C.honor ? h('span.sub', null, `ร้านเกียรติยศ ${C.honor} แต้ม`) : C.price ? h('button.btn.sm.gold', { onclick: () => { if (!A.spendGold(C.price)) return U.toast('เหรียญไม่พอ', 'bad'); cs.owned.push(k); A.audio.coin(); U.refresh('wardrobe'); } }, `${A.fmt(C.price)} 🪙`) : h('span.sub', null, 'กาชา/กิจกรรม'))); }
-  b.append(h('div', { style: 'display:grid;grid-template-columns:160px 1fr;gap:12px' }, h('div', null, prev, h('div.sub', null, 'สีผม'), hairs), list));
+  b.append(h('div', { style: 'display:grid;grid-template-columns:160px 1fr;gap:12px' }, h('div', null, prev, h('button.btn.sm.gold', { style: 'width:100%;margin:4px 0', onclick: () => { U.closeWin('wardrobe'); A.creator.open({ edit: true }, () => A.net.sendState(true)); } }, '✂️ ปรับรูปลักษณ์ตัวละคร'), h('div.sub', null, 'สีผม'), hairs), list));
 } };
 // ------------------------------------------------------------------ Celestial Vault
 let vtab = 0;
@@ -3788,7 +3869,7 @@ ST.talkNpc = (id) => {
         { npc: 'vaelen', text: '(เวเลนยืนอยู่หน้าเตาหลอม เปลวไฟสีครามสะท้อนในตาของเขา เขาวางดาบที่หักครึ่งของคุณลงบนทั่ง จากนั้นใช้ค้อนเคาะแผ่นเหล็กข้างเตาเป็นจังหวะ ช้า... หนัก... แล้วเร็วขึ้น ก่อนหยิบชอล์กขึ้นมาเขียนบนโต๊ะไม้)' },
         { npc: 'vaelen', text: '[กระดานชนวน] "เจ้าไม่ได้ฟันด้วยความตั้งใจ ดาบเล่มนี้ไม่ได้หักเพราะเกราะศัตรูหนา... แต่เพราะจิตใจของเจ้าส่งเสียงขัดแย้งกับคมดาบ เจ้าลังเลในวินาทีที่ฟาดลงไป"' },
         { npc: 'vaelen', text: '(เขาชี้ไปที่เศษแร่เรโซไนต์สีเลือดในมือคุณ แล้วกวาดเศษดาบลงถังขยะ)' },
-        { npc: 'vaelen', text: '[กระดานชนวน] "อยากให้ข้าตีใหม่? วางแร่นั่นลง แล้วจำไว้: ถ้าวันใดที่เจ้าหยิบดาบที่ข้าตี จงฟันด้วยความเงียบงัน อย่าให้ความกลัวส่งเสียงดังกว่าคมเหล็ก ไม่อย่างนั้น... ครั้งหน้า สิ่งที่จะแตกละเอียดไม่ใช่ดาบ แต่เป็นกระดูกของเจ้าเอง"', choices: WEAPON_PICK.map(([w, t]) => ({ t: (A.ITEMS[w].icon) + ' ' + t, fn: () => { const inst = IT.add(w, 1); if (inst) IT.equip(inst); ['a_patch_hood', 'a_patch_vest', 'a_patch_gloves', 'a_patch_boots'].forEach((a) => { const x = IT.add(a, 1, { silent: true }); if (x) IT.equip(x); }); IT.add('cadence_tonic', 3, { silent: true }); A.audio.clang(); } })) },
+        { npc: 'vaelen', text: '[กระดานชนวน] "อยากให้ข้าตีใหม่? วางแร่นั่นลง แล้วจำไว้: ถ้าวันใดที่เจ้าหยิบดาบที่ข้าตี จงฟันด้วยความเงียบงัน อย่าให้ความกลัวส่งเสียงดังกว่าคมเหล็ก ไม่อย่างนั้น... ครั้งหน้า สิ่งที่จะแตกละเอียดไม่ใช่ดาบ แต่เป็นกระดูกของเจ้าเอง"', choices: S().cls ? [{ t: '🔨 รับอาวุธที่ตีใหม่คืน', fn: () => A.audio.clang() }] : WEAPON_PICK.map(([w, t]) => ({ t: (A.ITEMS[w].icon) + ' ' + t, fn: () => { const inst = IT.add(w, 1); if (inst) IT.equip(inst); ['a_patch_hood', 'a_patch_vest', 'a_patch_gloves', 'a_patch_boots'].forEach((a) => { const x = IT.add(a, 1, { silent: true }); if (x) IT.equip(x); }); IT.add('cadence_tonic', 3, { silent: true }); A.audio.clang(); } })) },
         { npc: 'vaelen', text: '[กระดานชนวน] "อาวุธไม่ใช่แท่งเหล็ก มันคือส้อมเสียงสังหาร ใช้บ่อยจนเสียงเพี้ยน ก็กลับมาให้ข้าเคาะรีเซ็ต... หรือแตะเสาจูนวิญญาณ" (เขาเคาะทั่งสองครั้ง: ไปได้)' }
       ], () => { U.toast('เคล็ดลับ: โจมตีตอนจุดทองบนแถบใต้เท้าบรรจบกัน = ดาเมจทอง ×1.25', 'good'); }); }
       return U.talk([{ npc: 'vaelen', text: A.pick(['(เวเลนเคาะทั่งเป็นจังหวะมอร์ส: "อาวุธ... เอามา")', '[กระดานชนวน] "เสียงดาบเจ้ายังเพี้ยน ฟังมันให้ดี"', '[กระดานชนวน] "ข้าจะสร้าง Silence Edge เล่มสุดท้าย... ไว้ปิดปากสังฆราช"']), choices: [{ t: '🔨 โต๊ะเทียบเสียง (ตีบวก/ส้อมเสียง/หลอมสร้าง)', fn: () => U.openWin('anvil'), end: 1 }, ...compChoice('vaelen'), bye] }]);
@@ -4803,7 +4884,7 @@ function recv(p) {
 N.sendState = (force) => {
   const s = S(), P = A.G.P; if (!P || !A.G.map) return; const st = A.stats();
   const look = A.game.playerLook();
-  const pkt = { t: 'state', n: s.name, lv: s.level, x: Math.round(P.x * 100) / 100, y: Math.round(P.y * 100) / 100, m: A.G.map.id, f: P.face, mv: !!P.moving, a: P.atkT > 0, hp: Math.round(P.hp), mhp: P.maxHp, mt: A.G.mounted && s.activeMount ? s.activeMount.kind : '', wc: st.wcls || '', el: st.el, ws: s.cosmetics.look.weaponSkin || '', ti: s.activeTitle && A.TITLES[s.activeTitle] ? A.TITLES[s.activeTitle].th : '', pw: st.power, g: s.guild ? s.guild.name : '', hair: look.hair, out: look.outfit, trim: look.trim, back: s.cosmetics.look.back || '', ar: st.weight, pr: s.pvp.rating };
+  const pkt = { t: 'state', n: s.name, lv: s.level, x: Math.round(P.x * 100) / 100, y: Math.round(P.y * 100) / 100, m: A.G.map.id, f: P.face, mv: !!P.moving, a: P.atkT > 0, hp: Math.round(P.hp), mhp: P.maxHp, mt: A.G.mounted && s.activeMount ? s.activeMount.kind : '', wc: st.wcls || '', el: st.el, ws: s.cosmetics.look.weaponSkin || '', ti: s.activeTitle && A.TITLES[s.activeTitle] ? A.TITLES[s.activeTitle].th : '', pw: st.power, g: s.guild ? s.guild.name : '', hair: look.hair, sk: look.skin, hs: look.hs, bd: look.body, ey: look.eye, out: look.outfit, trim: look.trim, back: s.cosmetics.look.back || '', ar: st.weight, pr: s.pvp.rating };
   const key = JSON.stringify(pkt); const now = Date.now();
   if (!force && (key === lastState || now - lastSent < 100)) { if (now - lastSent < 2500) return; }
   lastSent = now; lastState = key; send(pkt);
@@ -4877,7 +4958,7 @@ N.update = (dt) => {
     let e = G.ents.find((x) => x.rid === p.id);
     if (!e) { e = { type: 'remote', rid: p.id, x: p.x, y: p.y, face: 1 }; G.ents.push(e); }
     e.x = A.lerp(e.x, p.x, Math.min(1, dt * 10)); e.y = A.lerp(e.y, p.y, Math.min(1, dt * 10)); if (Math.hypot(e.x - p.x, e.y - p.y) > 6) { e.x = p.x; e.y = p.y; }
-    Object.assign(e, { name: p.n, face: p.f || 1, moving: p.mv, atkT: p.a ? 0.2 : 0, swing: p.a ? (now % 300) / 300 : 0, hp: p.hp, maxHp: p.mhp, mount: p.mt || null, wcls: p.wc, wel: p.el, wskin: p.ws, title: p.ti, aura: p.back || null, look: { hair: p.hair, outfit: p.out, trim: p.trim, armorW: p.ar } });
+    Object.assign(e, { name: p.n, face: p.f || 1, moving: p.mv, atkT: p.a ? 0.2 : 0, swing: p.a ? (now % 300) / 300 : 0, hp: p.hp, maxHp: p.mhp, mount: p.mt || null, wcls: p.wc, wel: p.el, wskin: p.ws, title: p.ti, aura: p.back || null, look: { hair: p.hair, skin: p.sk, hs: p.hs, body: p.bd, eye: p.ey, outfit: p.out, trim: p.trim, armorW: p.ar } });
   });
   N.sendState(false);
 };
@@ -4911,7 +4992,8 @@ GM.playerLook = () => {
   const body = eq.body ? A.ITEMS[eq.body.id] : null, head = eq.head ? A.ITEMS[eq.head.id] : null;
   const sc = body && body.set ? SET_COL[body.set] : null;
   const custom = cs.outfit && cs.outfit !== 'default';
-  return { hair: A.HAIRS[cs.hair || 0][0], outfit: custom ? C.outfit : sc ? sc[0] : C.outfit, trim: custom ? C.trim : sc ? sc[1] : C.trim, helm: head && head.weight === 'heavy', mask: head && head.id === 'a_drift_mask', hood: head && (head.id === 'a_cantor_cowl' || head.id === 'a_patch_hood'), armorW: A.stats().weight, cape: body && body.set === 'cantor' ? '#7f1d1d' : null, shield: !!eq.offhand };
+  const CL = A.CLASSES[s.cls];
+  return { hair: (A.HAIRS[cs.hair || 0] || A.HAIRS[0])[0], skin: A.SKINS[cs.skin || 0], hs: cs.hs || 0, body: cs.body || 'm', eye: (A.EYES[cs.eye || 0] || A.EYES[0])[0], outfit: custom ? C.outfit : sc ? sc[0] : CL ? CL.outfit : C.outfit, trim: custom ? C.trim : sc ? sc[1] : CL ? CL.trim : C.trim, helm: head && head.weight === 'heavy', mask: head && head.id === 'a_drift_mask', hood: head && (head.id === 'a_cantor_cowl' || head.id === 'a_patch_hood'), armorW: A.stats().weight, cape: body && body.set === 'cantor' ? '#7f1d1d' : null, shield: !!eq.offhand };
 };
 // ------------------------------------------------------------------ travel
 GM.travel = (id, pos, force, cb) => {
@@ -5064,8 +5146,11 @@ GM.boot = () => {
   A.newPlayerRuntime(); G.P.hp = A.stats().maxHp;
   const s = S(); const start = () => {
     A.audio.ensure(); A.$('splash').classList.add('gone'); setTimeout(() => A.$('splash').remove(), 1100);
-    if (fresh || !s.flags.named) { const n = prompt('ตั้งชื่อตัวละคร (ผู้ฟังเสียง):', s.name); if (n && n.trim()) s.name = n.trim().slice(0, 16); s.flags.named = true; }
-    G.started = true; GM.travel(A.MAPS[s.map] && !A.MAPS[s.map].dungeon ? s.map : 'camp', s.map && !A.MAPS[s.map].dungeon ? [s.x, s.y] : null, true, () => { A.story.init(); A.story.ftue(); });
+    if (fresh || !s.flags.named || !s.cls) return A.creator.open({ fresh: fresh || !s.flags.named }, enter);
+    enter();
+  };
+  const enter = () => {
+    G.started = true; A.invalidate && A.invalidate(); G.P.hp = A.stats().maxHp; GM.travel(A.MAPS[s.map] && !A.MAPS[s.map].dungeon ? s.map : 'camp', s.map && !A.MAPS[s.map].dungeon ? [s.x, s.y] : null, true, () => { A.story.init(); A.story.ftue(); });
     A.net.init();
     U.chatLine('ระบบ', `ยินดีต้อนรับสู่ ASTERFALL · เอเธลการ์ด: The Shattered Resonance — กด F1 ดูปุ่มลัด`, 'sys');
   };
@@ -5080,6 +5165,140 @@ GM.boot = () => {
 A.on('flag', (k) => { if (k === 'lyra_core_done') A.econ2.grantPioneer(); });
 A.on('refine', () => A.econ2.checkAch());
 if (document.readyState === 'loading') addEventListener('DOMContentLoaded', GM.boot); else GM.boot();
+})();
+
+// ---- 17-create.js
+// ASTERFALL — Character creation: model customisation (body, skin, hair style/colour, eyes) + class (อาชีพ) selection
+(() => {
+const A = window.A;
+const CR = (A.creator = {});
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const BAR = { atk: 'โจมตี', def: 'ป้องกัน', spd: 'ความเร็ว', rng: 'ระยะ', diff: 'ความยาก' };
+const ATTR = { RES: 'RES', PIT: 'PIT', TIM: 'TIM', HAR: 'HAR', SIL: 'SIL' };
+
+CR.open = (opt, done) => {
+  opt = opt || {};
+  const s = A.S, L = s.cosmetics.look;
+  const edit = !!opt.edit;
+  const st = { name: s.name || '', cls: s.cls || 'resonant', body: L.body || 'm', skin: L.skin || 0, hs: L.hs != null ? L.hs : 0, hair: L.hair || 0, eye: L.eye || 0, face: 1, t: 0, atk: 0 };
+  if (!edit && !s.cls) st.hs = A.CLASSES[st.cls].hs;
+  const root = document.createElement('div'); root.id = 'creator';
+  root.innerHTML = `
+  <div class="cr-panel">
+    <div class="cr-head"><h2>${edit ? 'ปรับรูปลักษณ์ตัวละคร' : 'สร้างผู้ฟังเสียง'}</h2><span class="mut">${edit ? 'อาชีพเปลี่ยนไม่ได้หลังสร้างตัวละคร' : 'เลือกรูปลักษณ์และอาชีพของคุณ'}</span></div>
+    <div class="cr-body">
+      <div class="cr-left">
+        <div class="cr-stage"><canvas id="crCv" width="260" height="300"></canvas>
+          <div class="cr-turn"><button class="btn" data-a="turn">⟲ หมุน</button><button class="btn" data-a="atk">⚔ ท่าโจมตี</button><button class="btn" data-a="rand">🎲 สุ่ม</button></div></div>
+        <label class="cr-lbl">ชื่อตัวละคร</label>
+        <input id="crName" maxlength="16" placeholder="ตั้งชื่อ (1–16 ตัวอักษร)" value="${esc(st.name)}">
+        <div class="cr-opt" data-k="body"></div>
+        <div class="cr-opt" data-k="skin"></div>
+        <div class="cr-opt" data-k="hs"></div>
+        <div class="cr-opt" data-k="hair"></div>
+        <div class="cr-opt" data-k="eye"></div>
+      </div>
+      <div class="cr-right">
+        <div class="cr-classes"></div>
+        <div class="cr-info"></div>
+      </div>
+    </div>
+    <div class="cr-foot">${edit ? '<button class="btn" data-a="cancel">ยกเลิก</button>' : ''}<button class="btn gold big" data-a="ok">${edit ? '✔ บันทึก' : '▶ เริ่มการเดินทาง'}</button></div>
+  </div>`;
+  document.body.appendChild(root);
+  const $ = (q) => root.querySelector(q);
+  const cv = $('#crCv'), g = cv.getContext('2d');
+
+  const swatches = (k, label, list, val) => {
+    const box = root.querySelector(`.cr-opt[data-k="${k}"]`);
+    box.innerHTML = `<label class="cr-lbl">${label}</label><div class="cr-sw">` + list.map((it, i) => {
+      const [v, col, txt] = it; const on = v === val ? ' on' : '';
+      return col ? `<button class="sw${on}" data-k="${k}" data-v="${i}" title="${esc(txt)}" style="background:${col}"></button>` : `<button class="chip${on}" data-k="${k}" data-v="${i}">${esc(txt)}</button>`;
+    }).join('') + '</div>';
+  };
+  const renderOpts = () => {
+    swatches('body', 'รูปร่าง', [['m', null, 'ชาย'], ['f', null, 'หญิง']], st.body);
+    swatches('skin', 'สีผิว', A.SKINS.map((c, i) => [i, c, 'ผิว ' + (i + 1)]), st.skin);
+    swatches('hs', 'ทรงผม', A.HAIR_STYLES.map((n, i) => [i, null, n]), st.hs);
+    swatches('hair', 'สีผม', A.HAIRS.map(([c, n], i) => [i, c, n]), st.hair);
+    swatches('eye', 'สีตา', A.EYES.map(([c, n], i) => [i, c, n]), st.eye);
+  };
+  const renderClasses = () => {
+    const keys = Object.keys(A.CLASSES);
+    $('.cr-classes').innerHTML = keys.map((k) => { const c = A.CLASSES[k]; const lock = edit && k !== st.cls ? ' lock' : ''; return `<button class="cr-cls${k === st.cls ? ' on' : ''}${lock}" data-cls="${k}"><span class="ic">${c.icon}</span><b>${c.th}</b><small>${c.en}</small></button>`; }).join('');
+    const c = A.CLASSES[st.cls], wc = A.WCLASS[c.wcls];
+    const bars = Object.keys(BAR).map((b) => `<div class="cr-bar"><span>${BAR[b]}</span><i>${'<em class="f"></em>'.repeat(c.bars[b])}${'<em></em>'.repeat(5 - c.bars[b])}</i></div>`).join('');
+    const attrs = Object.keys(c.attrs).map((a) => `${ATTR[a]} +${c.attrs[a]}`).join(' · ');
+    const path = { p: 'Percussive (กระแทก)', h: 'Harmonic (ประสานเสียง)', t: 'Taciturn (เงียบงัน)' }[c.path];
+    $('.cr-info').innerHTML = `<h3>${c.icon} ${c.th} <small class="mut">${c.en}</small></h3>
+      <div class="cr-role">${c.role}</div><p>${c.desc}</p>${bars}
+      <div class="cr-kv"><span>อาวุธ</span><b>${wc.icon} ${wc.th}</b></div>
+      <div class="cr-kv"><span>ธาตุเสียง</span><b style="color:${A.ELC[wc.el]}">${A.EL[wc.el] ? A.EL[wc.el].i + ' ' + A.EL[wc.el].n : wc.el}</b></div>
+      <div class="cr-kv"><span>สายสกิลแนะนำ</span><b>${path}</b></div>
+      <div class="cr-kv"><span>ค่าสถานะเริ่มต้น</span><b>${attrs}</b></div>
+      <div class="cr-kv"><span>พรสวรรค์อาชีพ</span><b>${c.perkTxt} · ATK +10% เมื่อใช้${wc.th}</b></div>
+      <div class="cr-trait mut">${wc.trait}</div>`;
+  };
+  const look = () => { const c = A.CLASSES[st.cls]; return { hair: A.HAIRS[st.hair][0], skin: A.SKINS[st.skin], hs: st.hs, body: st.body, eye: A.EYES[st.eye][0], outfit: c.outfit, trim: c.trim, armorW: c.bodyArmor, hood: c.hood && st.hs === 7, shield: c.shield, weapon: c.wcls }; };
+  let raf = 0, last = performance.now();
+  const draw = (now) => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; st.t += dt; if (st.atk > 0) st.atk -= dt;
+    const W = cv.width, H = cv.height;
+    g.clearRect(0, 0, W, H);
+    const gr = g.createRadialGradient(W / 2, H * 0.78, 10, W / 2, H * 0.78, 130); gr.addColorStop(0, 'rgba(58,168,255,.28)'); gr.addColorStop(1, 'rgba(58,168,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(250,204,21,.35)'; g.lineWidth = 1.5; for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(W / 2, H * 0.82, 60 + k * 14 + Math.sin(st.t * 2 + k) * 3, 16 + k * 4, 0, 0, 7); g.stroke(); }
+    const c = A.CLASSES[st.cls];
+    g.save(); g.translate(W / 2, H * 0.82); g.scale(3.4, 3.4);
+    const swing = st.atk > 0 ? 1 - st.atk / 0.45 : 0;
+    A.drawHuman(g, look(), { face: st.face, walk: st.t, moving: Math.sin(st.t * 0.6) > 0.2, attacking: st.atk > 0, swing, weapon: c.wcls, el: A.WCLASS[c.wcls].el });
+    g.restore();
+    raf = requestAnimationFrame(draw);
+  };
+  raf = requestAnimationFrame(draw);
+
+  const close = () => { cancelAnimationFrame(raf); root.classList.add('gone'); setTimeout(() => root.remove(), 400); };
+  const apply = () => {
+    const name = $('#crName').value.trim().slice(0, 16);
+    if (!name) { $('#crName').focus(); $('#crName').classList.add('bad'); return; }
+    s.name = name; s.flags.named = true;
+    Object.assign(s.cosmetics.look, { hair: st.hair, hs: st.hs, skin: st.skin, body: st.body, eye: st.eye });
+    if (!s.cls) {
+      const c = A.CLASSES[st.cls]; s.cls = st.cls;
+      for (const a in c.attrs) s.attrs[a] = (s.attrs[a] || 0) + c.attrs[a];
+      const IT = A.items;
+      if (!s.equip.weapon) {
+        const w = IT.add(c.weapon, 1, { silent: true }); if (w) IT.equip(w);
+        ['a_patch_hood', 'a_patch_vest', 'a_patch_gloves', 'a_patch_boots'].forEach((a) => { if (a === 'a_patch_hood' && !c.hood) return; const x = IT.add(a, 1, { silent: true }); if (x) IT.equip(x); });
+        if (c.shield) { const sh = IT.add('s_buckler', 1, { silent: true }); if (sh) IT.equip(sh); }
+        IT.add('cadence_tonic', 3, { silent: true });
+      } else if (!s.inv.some((x) => x.id === c.weapon)) IT.add(c.weapon, 1, { silent: true });
+      A.ui && A.ui.toast && A.ui.toast(`${c.icon} คุณคือ ${c.th} — ${c.perkTxt}`, 'good');
+    }
+    A.invalidate(); A.save();
+    if (A.G && A.G.P) A.G.P.look = null;
+    close(); done && done();
+  };
+
+  root.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    A.audio && A.audio.ensure && A.audio.ensure();
+    if (b.dataset.cls) { if (edit) return; st.cls = b.dataset.cls; st.atk = 0.45; A.audio && A.audio.bell && A.audio.bell(220 + Object.keys(A.CLASSES).indexOf(st.cls) * 33, 0.07); renderClasses(); return; }
+    const k = b.dataset.k;
+    if (k) { const v = +b.dataset.v; if (k === 'body') st.body = v === 0 ? 'm' : 'f'; else st[k] = v; renderOpts(); return; }
+    switch (b.dataset.a) {
+      case 'turn': st.face = -st.face; break;
+      case 'atk': st.atk = 0.45; break;
+      case 'rand': st.body = Math.random() < 0.5 ? 'm' : 'f'; st.skin = A.randi(0, A.SKINS.length - 1); st.hs = A.randi(0, A.HAIR_STYLES.length - 1); st.hair = A.randi(0, A.HAIRS.length - 1); st.eye = A.randi(0, A.EYES.length - 1); if (!edit) st.cls = A.pick(Object.keys(A.CLASSES)); renderOpts(); renderClasses(); break;
+      case 'ok': apply(); break;
+      case 'cancel': close(); break;
+    }
+  });
+  $('#crName').addEventListener('input', (e) => e.target.classList.remove('bad'));
+  $('#crName').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') apply(); });
+  renderOpts(); renderClasses();
+  if (!edit) setTimeout(() => $('#crName').focus(), 50);
+};
 })();
 
 </script>

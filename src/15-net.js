@@ -61,7 +61,7 @@ function recv(p) {
 N.sendState = (force) => {
   const s = S(), P = A.G.P; if (!P || !A.G.map) return; const st = A.stats();
   const look = A.game.playerLook();
-  const pkt = { t: 'state', n: s.name, lv: s.level, x: Math.round(P.x * 100) / 100, y: Math.round(P.y * 100) / 100, m: A.G.map.id, f: P.face, mv: !!P.moving, a: P.atkT > 0, hp: Math.round(P.hp), mhp: P.maxHp, mt: A.G.mounted && s.activeMount ? s.activeMount.kind : '', wc: st.wcls || '', el: st.el, ws: s.cosmetics.look.weaponSkin || '', ti: s.activeTitle && A.TITLES[s.activeTitle] ? A.TITLES[s.activeTitle].th : '', pw: st.power, g: s.guild ? s.guild.name : '', hair: look.hair, out: look.outfit, trim: look.trim, back: s.cosmetics.look.back || '', ar: st.weight, pr: s.pvp.rating };
+  const pkt = { t: 'state', n: s.name, lv: s.level, x: Math.round(P.x * 100) / 100, y: Math.round(P.y * 100) / 100, m: A.G.map.id, f: P.face, mv: !!P.moving, a: P.atkT > 0, hp: Math.round(P.hp), mhp: P.maxHp, mt: A.G.mounted && s.activeMount ? s.activeMount.kind : '', wc: st.wcls || '', el: st.el, ws: s.cosmetics.look.weaponSkin || '', ti: s.activeTitle && A.TITLES[s.activeTitle] ? A.TITLES[s.activeTitle].th : '', pw: st.power, g: s.guild ? s.guild.name : '', hair: look.hair, sk: look.skin, hs: look.hs, bd: look.body, ey: look.eye, out: look.outfit, trim: look.trim, back: s.cosmetics.look.back || '', ar: st.weight, pr: s.pvp.rating };
   const key = JSON.stringify(pkt); const now = Date.now();
   if (!force && (key === lastState || now - lastSent < 100)) { if (now - lastSent < 2500) return; }
   lastSent = now; lastState = key; send(pkt);
@@ -135,7 +135,7 @@ N.update = (dt) => {
     let e = G.ents.find((x) => x.rid === p.id);
     if (!e) { e = { type: 'remote', rid: p.id, x: p.x, y: p.y, face: 1 }; G.ents.push(e); }
     e.x = A.lerp(e.x, p.x, Math.min(1, dt * 10)); e.y = A.lerp(e.y, p.y, Math.min(1, dt * 10)); if (Math.hypot(e.x - p.x, e.y - p.y) > 6) { e.x = p.x; e.y = p.y; }
-    Object.assign(e, { name: p.n, face: p.f || 1, moving: p.mv, atkT: p.a ? 0.2 : 0, swing: p.a ? (now % 300) / 300 : 0, hp: p.hp, maxHp: p.mhp, mount: p.mt || null, wcls: p.wc, wel: p.el, wskin: p.ws, title: p.ti, aura: p.back || null, look: { hair: p.hair, outfit: p.out, trim: p.trim, armorW: p.ar } });
+    Object.assign(e, { name: p.n, face: p.f || 1, moving: p.mv, atkT: p.a ? 0.2 : 0, swing: p.a ? (now % 300) / 300 : 0, hp: p.hp, maxHp: p.mhp, mount: p.mt || null, wcls: p.wc, wel: p.el, wskin: p.ws, title: p.ti, aura: p.back || null, look: { hair: p.hair, skin: p.sk, hs: p.hs, body: p.bd, eye: p.ey, outfit: p.out, trim: p.trim, armorW: p.ar } });
   });
   N.sendState(false);
 };

@@ -70,6 +70,25 @@ function buildTiles(biome) {
 
 // ------------------------------------------------------------------ human sprite (players / npcs / humanoid monsters)
 const SKIN = ['#f1c9a5', '#d9a27a', '#b07a55', '#8a5a3c'];
+// hair styles: 0 short, 1 long, 2 ponytail, 3 spiky, 4 bun, 5 mohawk, 6 braid, 7 shaved
+A.HAIR_STYLES = ['สั้นเรียบ', 'ยาวสยาย', 'หางม้า', 'ชี้ฟู', 'มวยผม', 'โมฮอว์ก', 'เปียยาว', 'เกรียน'];
+A.drawHair = (c, hs, hair, hy, back, old, t, moving) => {
+  const sway = Math.sin((t || 0) * 9) * (moving ? 1.5 : 0.4);
+  c.fillStyle = hair;
+  const cap = (a0, a1) => { c.beginPath(); c.arc(0, hy - 2, 9, Math.PI * a0, Math.PI * a1); c.fill(); };
+  switch (hs) {
+    case 1: cap(back ? 0 : 1.0, back ? 2 : 2.0); c.beginPath(); c.moveTo(-9, hy - 3); c.quadraticCurveTo(-11, hy + 10, -8 + sway * 0.3, hy + 17); c.lineTo(-3, hy + 8); c.lineTo(-6, hy - 2); c.fill(); c.beginPath(); c.moveTo(9, hy - 3); c.quadraticCurveTo(11, hy + 10, 8 + sway * 0.3, hy + 17); c.lineTo(4, hy + 8); c.lineTo(6, hy - 2); c.fill(); if (back) { c.fillRect(-8, hy - 2, 16, 18); } break;
+    case 2: cap(back ? 0 : 1.05, back ? 2 : 1.95); c.beginPath(); c.moveTo(-6, hy - 7); c.quadraticCurveTo(-16 - sway, hy - 2, -13 - sway, hy + 12); c.quadraticCurveTo(-10, hy + 2, -4, hy - 5); c.fill(); break;
+    case 3: cap(back ? 0 : 1.05, back ? 2 : 1.95); for (let k = 0; k < 5; k++) { const a = Math.PI * (1.1 + k * 0.2); c.beginPath(); c.moveTo(Math.cos(a - 0.2) * 8, hy - 2 + Math.sin(a - 0.2) * 8); c.lineTo(Math.cos(a) * 15, hy - 2 + Math.sin(a) * 15); c.lineTo(Math.cos(a + 0.2) * 8, hy - 2 + Math.sin(a + 0.2) * 8); c.fill(); } break;
+    case 4: cap(back ? 0 : 1.05, back ? 2 : 1.95); c.beginPath(); c.arc(0, hy - 12, 5, 0, 7); c.fill(); c.fillStyle = '#c9a14a'; c.fillRect(-5, hy - 10, 10, 1.5); break;
+    case 5: c.beginPath(); c.arc(0, hy - 2, 9, Math.PI * 1.15, Math.PI * 1.85); c.fill(); c.beginPath(); c.moveTo(-3, hy - 9); for (let k = 0; k < 4; k++) { c.lineTo(-2 + k * 2, hy - 17 + (k % 2) * 3); } c.lineTo(4, hy - 9); c.fill(); break;
+    case 6: cap(back ? 0 : 1.05, back ? 2 : 1.95); for (let k = 0; k < 5; k++) { c.beginPath(); c.arc(-7 + sway * 0.2 * k / 4 + (k % 2 ? -1 : 1), hy + 2 + k * 4, 2.6, 0, 7); c.fill(); } break;
+    case 7: c.globalAlpha = 0.55; cap(back ? 0 : 1.0, back ? 2 : 2.0); c.globalAlpha = 1; break;
+    default: cap(back ? 0 : 1.05, back ? 2 : 1.95); if (!back) { c.beginPath(); c.moveTo(-9, hy - 2); c.quadraticCurveTo(-11, hy + 6, -7, hy + 8); c.lineTo(-6, hy - 2); c.fill(); }
+  }
+  if (old) { c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(-7, hy - 9, 14, 2); }
+};
+A.SKINS = SKIN.concat(['#f6dcc3', '#5e3b26']);
 A.drawHuman = (c, look, an) => {
   // c is translated to feet position; scale already applied
   look = look || {}; an = an || {};
@@ -84,7 +103,8 @@ A.drawHuman = (c, look, an) => {
   c.fillStyle = '#1f1a17'; c.fillRect(-6.5, -2 + leg * 0.25, 6, 3); c.fillRect(0.5, -2 - leg * 0.25, 6, 3);
   // body
   const by = -31 - bob;
-  c.fillStyle = out; c.beginPath(); c.moveTo(-9, by + 3); c.quadraticCurveTo(0, by - 3, 9, by + 3); c.lineTo(8, by + 19); c.lineTo(-8, by + 19); c.closePath(); c.fill();
+  const fem = look.body === 'f', sh = fem ? 7.5 : 9;
+  c.fillStyle = out; c.beginPath(); c.moveTo(-sh, by + 3); c.quadraticCurveTo(0, by - 3, sh, by + 3); if (fem) { c.lineTo(5.5, by + 11); c.lineTo(8.5, by + 19); c.lineTo(-8.5, by + 19); c.lineTo(-5.5, by + 11); } else { c.lineTo(8, by + 19); c.lineTo(-8, by + 19); } c.closePath(); c.fill();
   if (look.apron) { c.fillStyle = '#6b4a2b'; c.fillRect(-6, by + 6, 12, 15); }
   if (look.chitin) { c.fillStyle = '#b45309'; for (let k = 0; k < 3; k++) c.fillRect(-7, by + 5 + k * 5, 14, 2); }
   c.fillStyle = trim; c.fillRect(-8, by + 15, 16, 2.5); c.fillRect(-1, by + 3, 2, 12);
@@ -95,10 +115,10 @@ A.drawHuman = (c, look, an) => {
   // head
   const hy = by - 7;
   c.fillStyle = skin; c.beginPath(); c.arc(0, hy, 8.5, 0, 7); c.fill();
-  if (!back) { c.fillStyle = '#111'; if (look.mask) { c.fillStyle = '#9ca3af'; c.fillRect(-6, hy - 4, 13, 5); c.fillStyle = '#e5e7eb'; c.fillRect(-6, hy - 4, 13, 1.5); } else { c.fillRect(2, hy - 1.5, 2, 2.5); c.fillRect(-3, hy - 1.5, 2, 2.5); } }
+  if (!back) { c.fillStyle = '#111'; if (look.mask) { c.fillStyle = '#9ca3af'; c.fillRect(-6, hy - 4, 13, 5); c.fillStyle = '#e5e7eb'; c.fillRect(-6, hy - 4, 13, 1.5); } else { c.fillStyle = look.eye || '#111'; c.fillRect(2, hy - 1.5, 2, 2.5); c.fillRect(-3, hy - 1.5, 2, 2.5); if (look.scar) { c.strokeStyle = 'rgba(120,40,30,.8)'; c.lineWidth = 1; c.beginPath(); c.moveTo(3, hy - 5); c.lineTo(6, hy + 3); c.stroke(); } } }
   if (look.helm) { c.fillStyle = shade(trim, 1.15); c.beginPath(); c.arc(0, hy - 1, 9.5, Math.PI, 0); c.fill(); c.fillRect(-9.5, hy - 1, 19, 3); c.fillStyle = '#111'; if (!back) c.fillRect(-1, hy + 1, 7, 1.5); }
   else if (look.hood) { c.fillStyle = shade(out, 0.85); c.beginPath(); c.arc(0, hy - 1, 10, Math.PI * 0.9, Math.PI * 2.1); c.lineTo(9, hy + 6); c.lineTo(-9, hy + 6); c.fill(); }
-  else { c.fillStyle = hair; c.beginPath(); c.arc(0, hy - 2, 9, Math.PI * (back ? 0 : 1.05), Math.PI * (back ? 2 : 1.95)); c.fill(); if (!back) { c.beginPath(); c.moveTo(-9, hy - 2); c.quadraticCurveTo(-11, hy + 6, -7, hy + 8); c.lineTo(-6, hy - 2); c.fill(); } if (look.old) { c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(-7, hy - 9, 14, 2); } }
+  else A.drawHair(c, look.hs || 0, hair, hy, back, look.old, t, an.moving);
   if (look.beard && !back) { c.fillStyle = look.old ? '#d6d3d1' : shade(hair, 0.9); c.beginPath(); c.moveTo(-5, hy + 3); c.quadraticCurveTo(0, hy + 13, 5, hy + 3); c.fill(); }
   // weapon & front arm
   const wcls = an.weapon || look.weapon;

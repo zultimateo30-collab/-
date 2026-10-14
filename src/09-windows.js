@@ -233,7 +233,7 @@ W.wardrobe = { title: 'ตู้เสื้อผ้า & Gold-to-Cosmetic Vaul
   const list = h('div');
   for (const k in A.COSMETICS) { const C = A.COSMETICS[k]; const own = cs.owned.includes(k); const kind = C.back ? 'back' : C.weaponSkin ? 'weaponSkin' : C.mountSkin ? 'mountSkin' : 'outfit'; const on = (kind === 'outfit' && cs.look.outfit === k) || cs.look[kind] === (C.back || C.weaponSkin || C.mountSkin);
     list.append(h('div.card.row', { style: 'justify-content:space-between' }, h('span', null, (on ? '✓ ' : '') + C.n), own ? h('button.btn.sm', { onclick: () => { if (kind === 'outfit') cs.look.outfit = k; else cs.look[kind] = on ? null : C.back || C.weaponSkin || C.mountSkin; A.net.sendState(true); U.refresh('wardrobe'); } }, on ? 'ถอด' : 'สวม') : C.honor ? h('span.sub', null, `ร้านเกียรติยศ ${C.honor} แต้ม`) : C.price ? h('button.btn.sm.gold', { onclick: () => { if (!A.spendGold(C.price)) return U.toast('เหรียญไม่พอ', 'bad'); cs.owned.push(k); A.audio.coin(); U.refresh('wardrobe'); } }, `${A.fmt(C.price)} 🪙`) : h('span.sub', null, 'กาชา/กิจกรรม'))); }
-  b.append(h('div', { style: 'display:grid;grid-template-columns:160px 1fr;gap:12px' }, h('div', null, prev, h('div.sub', null, 'สีผม'), hairs), list));
+  b.append(h('div', { style: 'display:grid;grid-template-columns:160px 1fr;gap:12px' }, h('div', null, prev, h('button.btn.sm.gold', { style: 'width:100%;margin:4px 0', onclick: () => { U.closeWin('wardrobe'); A.creator.open({ edit: true }, () => A.net.sendState(true)); } }, '✂️ ปรับรูปลักษณ์ตัวละคร'), h('div.sub', null, 'สีผม'), hairs), list));
 } };
 // ------------------------------------------------------------------ Celestial Vault
 let vtab = 0;

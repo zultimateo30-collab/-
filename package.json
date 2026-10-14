@@ -1,0 +1,10 @@
+{
+  "name": "promilia-online",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Promilia Online - เกม MMORPG 2.5D เล่นออนไลน์ผ่านเว็บ",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" }
+}

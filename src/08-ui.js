@@ -19,8 +19,9 @@ U.banner = (name, sub) => { const b = $('zoneBanner'); b.innerHTML = `${A.esc(na
 const wins = {}; let zTop = 60;
 U.WINS = {};
 U.isOpen = (id) => !!wins[id];
+const WDEF = {};
 U.openWin = (id, o = {}) => {
-  const def = Object.assign({}, U.WINS[id] || {}, o); if (wins[id]) { U.refresh(id); U.focusWin(id); return wins[id]; }
+  const def = Object.assign({}, U.WINS[id] || {}, o); WDEF[id] = def; if (wins[id]) { U.refresh(id); U.focusWin(id); return wins[id]; }
   const el = document.createElement('div'); el.className = 'win' + (def.modal ? ' modal-dim' : ''); el.dataset.id = id;
   const w = Math.min(def.w || 560, innerWidth - 20); el.style.width = w + 'px';
   const pos = S().hud['win_' + id];
@@ -33,10 +34,10 @@ U.openWin = (id, o = {}) => {
   U.refresh(id); A.audio.tap(); if (def.onOpen) def.onOpen(); return el;
 };
 U.focusWin = (id) => { if (wins[id]) wins[id].style.zIndex = ++zTop; };
-U.closeWin = (id) => { const el = wins[id]; if (!el) return; const def = U.WINS[id] || {}; if (def.onClose) def.onClose(); el.remove(); delete wins[id]; U.hideTip(); };
+U.closeWin = (id) => { const el = wins[id]; if (!el) return; const def = WDEF[id] || U.WINS[id] || {}; delete WDEF[id]; if (def.onClose) def.onClose(); el.remove(); delete wins[id]; U.hideTip(); };
 U.toggleWin = (id) => (wins[id] ? U.closeWin(id) : U.openWin(id));
 U.closeTop = () => { let top = null, z = -1; for (const k in wins) { const zz = +wins[k].style.zIndex; if (zz > z) { z = zz; top = k; } } if (top) { U.closeWin(top); return true; } return false; };
-U.refresh = (id) => { const el = wins[id]; if (!el) return; const def = U.WINS[id]; if (!def || !def.render) return; const body = el.querySelector('.win-body'); const sc = body.scrollTop; body.innerHTML = ''; try { def.render(body, def); } catch (e) { console.error(e); body.innerHTML = '<div class="red">เกิดข้อผิดพลาดในการแสดงผล</div>'; } body.scrollTop = sc; };
+U.refresh = (id) => { const el = wins[id]; if (!el) return; const def = WDEF[id] || U.WINS[id]; if (!def || !def.render) return; const body = el.querySelector('.win-body'); const sc = body.scrollTop; body.innerHTML = ''; try { def.render(body, def); } catch (e) { console.error(e); body.innerHTML = '<div class="red">เกิดข้อผิดพลาดในการแสดงผล</div>'; } body.scrollTop = sc; };
 U.refreshAll = () => { for (const k in wins) U.refresh(k); };
 U.blocking = () => !$('dialog').classList.contains('hidden') || !$('minigame').classList.contains('hidden') || A.G.cutscene;
 function drag(handle, el, onEnd) {

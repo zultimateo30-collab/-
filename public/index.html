@@ -3370,8 +3370,9 @@ U.banner = (name, sub) => { const b = $('zoneBanner'); b.innerHTML = `${A.esc(na
 const wins = {}; let zTop = 60;
 U.WINS = {};
 U.isOpen = (id) => !!wins[id];
+const WDEF = {};
 U.openWin = (id, o = {}) => {
-  const def = Object.assign({}, U.WINS[id] || {}, o); if (wins[id]) { U.refresh(id); U.focusWin(id); return wins[id]; }
+  const def = Object.assign({}, U.WINS[id] || {}, o); WDEF[id] = def; if (wins[id]) { U.refresh(id); U.focusWin(id); return wins[id]; }
   const el = document.createElement('div'); el.className = 'win' + (def.modal ? ' modal-dim' : ''); el.dataset.id = id;
   const w = Math.min(def.w || 560, innerWidth - 20); el.style.width = w + 'px';
   const pos = S().hud['win_' + id];
@@ -3384,10 +3385,10 @@ U.openWin = (id, o = {}) => {
   U.refresh(id); A.audio.tap(); if (def.onOpen) def.onOpen(); return el;
 };
 U.focusWin = (id) => { if (wins[id]) wins[id].style.zIndex = ++zTop; };
-U.closeWin = (id) => { const el = wins[id]; if (!el) return; const def = U.WINS[id] || {}; if (def.onClose) def.onClose(); el.remove(); delete wins[id]; U.hideTip(); };
+U.closeWin = (id) => { const el = wins[id]; if (!el) return; const def = WDEF[id] || U.WINS[id] || {}; delete WDEF[id]; if (def.onClose) def.onClose(); el.remove(); delete wins[id]; U.hideTip(); };
 U.toggleWin = (id) => (wins[id] ? U.closeWin(id) : U.openWin(id));
 U.closeTop = () => { let top = null, z = -1; for (const k in wins) { const zz = +wins[k].style.zIndex; if (zz > z) { z = zz; top = k; } } if (top) { U.closeWin(top); return true; } return false; };
-U.refresh = (id) => { const el = wins[id]; if (!el) return; const def = U.WINS[id]; if (!def || !def.render) return; const body = el.querySelector('.win-body'); const sc = body.scrollTop; body.innerHTML = ''; try { def.render(body, def); } catch (e) { console.error(e); body.innerHTML = '<div class="red">เกิดข้อผิดพลาดในการแสดงผล</div>'; } body.scrollTop = sc; };
+U.refresh = (id) => { const el = wins[id]; if (!el) return; const def = WDEF[id] || U.WINS[id]; if (!def || !def.render) return; const body = el.querySelector('.win-body'); const sc = body.scrollTop; body.innerHTML = ''; try { def.render(body, def); } catch (e) { console.error(e); body.innerHTML = '<div class="red">เกิดข้อผิดพลาดในการแสดงผล</div>'; } body.scrollTop = sc; };
 U.refreshAll = () => { for (const k in wins) U.refresh(k); };
 U.blocking = () => !$('dialog').classList.contains('hidden') || !$('minigame').classList.contains('hidden') || A.G.cutscene;
 function drag(handle, el, onEnd) {
@@ -3669,8 +3670,8 @@ const bar = (pct, col) => h('div.prog', null, h('i', { style: `width:${A.clamp(p
 // ------------------------------------------------------------------ Character
 W.char = { title: 'ตัวละคร · Resonant Vessel', icon: '👤', w: 720, render(b) {
   const s = S(), st = A.stats();
-  const slot = (sl, lab) => { const it = s.equip[sl]; const el = h('div.slotc' + (it ? '.filled.bd-' + A.ITEMS[it.id].rarity : ''), { onclick: () => it && IT.unequip(sl) }); el.innerHTML = it ? `${A.ITEMS[it.id].icon}<small>${it.ref ? '+' + it.ref : lab}</small>` : `<small>${lab}</small>`; if (it) U.tip(el, () => U.itemTip(it, false) + ''); return el; };
-  const relic = (i) => { const it = s.relics[i]; const el = h('div.slotc' + (it ? '.filled.bd-' + A.ITEMS[it.id].rarity : ''), { onclick: () => it && IT.unequip('relic', i) }); el.innerHTML = it ? `${A.ITEMS[it.id].icon}<small>${A.ITEMS[it.id].note}</small>` : '<small>เครื่องราง</small>'; if (it) U.tip(el, () => U.itemTip(it, false)); return el; };
+  const slot = (sl, lab) => { const it = s.equip[sl]; const el = h('div.slotc' + (it ? '.filled.bd-' + A.ITEMS[it.id].rarity : ''), { onclick: () => slotMenu(sl, lab, it) }); el.innerHTML = it ? `${A.ITEMS[it.id].icon}<small>${it.ref ? '+' + it.ref : lab}</small>` : `<small>${lab}</small>`; if (it) U.tip(el, () => U.itemTip(it, false) + ''); return el; };
+  const relic = (i) => { const it = s.relics[i]; const el = h('div.slotc' + (it ? '.filled.bd-' + A.ITEMS[it.id].rarity : ''), { onclick: () => slotMenu('relic', 'เครื่องราง', it, i) }); el.innerHTML = it ? `${A.ITEMS[it.id].icon}<small>${A.ITEMS[it.id].note}</small>` : '<small>เครื่องราง</small>'; if (it) U.tip(el, () => U.itemTip(it, false)); return el; };
   const look = h('canvas', { width: 120, height: 150 }); const lc = look.getContext('2d'); lc.translate(60, 132); lc.scale(2, 2); A.drawHuman(lc, A.game.playerLook(), { face: 1, weapon: st.wcls, el: st.el });
   const doll = h('div.doll', null, h('div.doll-col', null, slot('head', 'ศีรษะ'), slot('body', 'ลำตัว'), slot('arms', 'แขน'), slot('legs', 'ขา')), h('div.doll-mid', null, look, h('div.row', null, slot('weapon', 'อาวุธ'), slot('offhand', 'มือซ้าย'))), h('div.doll-col', null, relic(0), relic(1), relic(2), relic(3)));
   // attributes
@@ -3688,8 +3689,21 @@ W.char = { title: 'ตัวละคร · Resonant Vessel', icon: '👤', w: 7
   st.setBonus.forEach((t) => spec.append(h('div.green', { style: 'font-size:11px' }, '✓ ' + t)));
   // titles
   const tsel = h('select', { onchange: (e) => { s.activeTitle = e.target.value || null; A.invalidate(); A.net && A.net.sendState(true); } }); tsel.append(h('option', { value: '' }, '— ไม่ใช้ฉายา —')); s.titles.forEach((t) => { const o = h('option', { value: t }, A.TITLES[t] ? A.TITLES[t].th : t); if (s.activeTitle === t) o.selected = true; tsel.append(o); });
+  b.append(h('div.row', { style: 'justify-content:space-between;margin-bottom:6px' }, h('span.sub', null, 'คลิกช่องอุปกรณ์เพื่อดู/ถอด/เปลี่ยน · ของที่ถอดจะไปอยู่ในกระเป๋า'), h('button.btn.sm.gold', { onclick: () => U.openWin('inv') }, '🎒 เปิดกระเป๋า (I)')));
   b.append(h('div.grid2', null, h('div', null, doll, h('div.card', { style: 'margin-top:8px' }, h('div.h', null, `Lv.${s.level} ${A.esc(s.name)}`), bar((s.exp / A.reqExp(s.level)) * 100, 'linear-gradient(90deg,#d97706,#facc15)'), h('div.sub', null, `Echo Dust ${A.fmt(s.exp)} / ${A.fmt(A.reqExp(s.level))}`), h('div.row', { style: 'margin-top:6px;gap:6px' }, h('span.sub', null, 'ฉายา'), tsel)), spec), h('div', null, attrs, h('div.card', null, h('div.h', null, 'สถานะสุทธิ'), kv), h('div.card', null, h('div.h', null, 'Resonance Loadout'), h('div.row', { style: 'gap:4px;flex-wrap:wrap' }, ...[0, 1, 2].map((i) => h('button.btn.sm', { onclick: () => IT.applyLoadout(i) }, '▶ ' + (s.loadouts[i] ? s.loadouts[i].name : `ช่อง ${i + 1} (ว่าง)`))), h('button.btn.sm.gold', { onclick: () => U.openWin('loadout') }, '💾 จัดการ'))))));
 } };
+// slot popup: equipped item -> info + unequip; empty slot -> list matching items from the bag to equip
+function slotMenu(sl, lab, it, idx) {
+  const s = S(); const fits = (d) => sl === 'relic' ? d.type === 'relic' : d.slot === sl && d.type !== 'tack';
+  const cands = s.inv.filter((x) => { const d = A.ITEMS[x.id]; return d && A.isEquip(d) && fits(d); });
+  U.closeWin('itemmenu'); U.openWin('itemmenu', { title: it ? IT.name(it) : 'ช่อง' + lab, w: 320, render: (b) => {
+    const btn = (t, f) => b.append(h('button.btn', { style: 'display:block;width:100%;margin-top:5px;text-align:left', onclick: () => { f(); U.closeWin('itemmenu'); } }, t));
+    if (it) { b.innerHTML = U.itemTip(it, false); btn('⬇️ ถอดเก็บเข้ากระเป๋า', () => { IT.unequip(sl, idx); U.toast(IT.name(it) + ' ถูกเก็บในกระเป๋าแล้ว — กด I หรือปุ่ม 🎒 เพื่อใส่กลับ'); }); }
+    else b.append(h('div.sub', null, cands.length ? 'เลือกของจากกระเป๋าเพื่อสวมใส่:' : 'ไม่มีของที่ใส่ช่องนี้ได้ในกระเป๋า'));
+    cands.slice(0, 8).forEach((x) => btn(`${A.ITEMS[x.id].icon} สวม ${IT.name(x)}${x.ref ? ' +' + x.ref : ''}`, () => IT.equip(x)));
+    btn('🎒 เปิดกระเป๋าทั้งหมด', () => U.openWin('inv'));
+  } });
+}
 // ------------------------------------------------------------------ Inventory
 let invFilter = 'all';
 const FILT = { all: 'ทั้งหมด', gear: 'อุปกรณ์', fork: 'ส้อม/เครื่องราง', use: 'ยา/อาหาร', mat: 'วัสดุ', quest: 'เควสต์' };

@@ -433,6 +433,7 @@ CB.canCast = (id) => {
   if (!A.S.skills[id] || s.pass) return 'ยังไม่ได้เรียนรู้';
   if ((cds[id] || 0) > A.now()) return 'คูลดาวน์';
   if (p.statusMoth) return 'มอดดูดเสียงเกาะอยู่';
+  if ((p.status.silence || 0) > 0) return 'Soul-Deafness';
   if (A.world && A.world.inSilentZone(G.map, p.x, p.y)) return 'เขตสุญญากาศ 0 dB';
   if (id === 'p_t3') { if ((A.player.overdrive || 0) < 100) return 'เกจโอเวอร์ไดรฟ์ยังไม่เต็ม'; return null; }
   if (p.arc < (s.arc || 0)) return 'Resonance Arc ไม่พอ';

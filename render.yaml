@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: promilia-online
+    name: asterfall-online
     runtime: node
     plan: free
     buildCommand: npm install

@@ -781,6 +781,10 @@
   `;
   document.head.appendChild(css);
 
-  const boot = () => { setupChatUi(); addMenuButtons(); try { updateAllUI(); } catch (e) {} };
+  const boot = () => {
+    setupChatUi(); addMenuButtons(); try { updateAllUI(); } catch (e) {}
+    const sp = document.getElementById('titleSplash'); const A = window.AST_ASSETS || {};
+    if (sp && A.keyart) sp.style.background = `linear-gradient(180deg, rgba(2,6,23,.25), rgba(2,6,23,.55) 55%, rgba(2,6,23,.9)), url(${A.keyart}) center/cover`;
+  };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
 })();

@@ -53,7 +53,12 @@
   AST.say = function (node) {
     clearInterval(dlgTimer);
     box.hidden = false;
-    $('astDlgPor').textContent = node.icon || '💬';
+    const PMAP = [['Lyra', 'lyra'], ['Vaelen', 'vaelen'], ['Thomas', 'thomas'], ['Aurelius', 'aurelius'], ['Mia', 'mia']];
+    const pk = node.portrait || (PMAP.find(([k]) => (node.who || '').includes(k)) || [])[1];
+    const A = window.AST_ASSETS || {};
+    const por = $('astDlgPor');
+    if (pk && A[pk]) { por.innerHTML = `<img src="${A[pk]}" alt="">`; por.classList.add('img'); }
+    else { por.textContent = node.icon || '💬'; por.classList.remove('img'); }
     $('astDlgWho').textContent = node.who || '';
     $('astDlgText').innerHTML = node.text || '';
     const ch = $('astDlgCh'); ch.innerHTML = '';
@@ -839,7 +844,7 @@
 
   AST.openLore = function (section) {
     const sec = (id, title, body) => `<details ${section === id || (!section && id === 'cosmo') ? 'open' : ''} class="ast-lore"><summary>${title}</summary><div>${body}</div></details>`;
-    openModal('📜 World Bible: Aethelgard — The Shattered Resonance', `<div class="ast-panel">
+    openModal('📜 World Bible: Aethelgard — The Shattered Resonance', `<div class="ast-panel">${(window.AST_ASSETS || {}).keyart ? `<img src="${window.AST_ASSETS.keyart}" alt="" style="width:100%;border-radius:10px;margin-bottom:8px;display:block">` : ''}
       ${sec('cosmo', '🌌 ปฐมกำเนิด (Cosmology)', 'โลก <b>เอเธลการ์ด</b> เกิดจากซากบรรพกาลของสิ่งมีชีวิตระดับจักรวาล <b>"เอเวียม" (Aevum)</b> เมื่อเอเวียมดับสูญ ร่างกายกลายเป็นเปลือกโลก กระดูกกลายเป็นเทือกเขาแร่ผลึกขาว และเลือดกลั่นตัวเป็นพลังงานที่เรียกว่า <b>ไอเคอร์ (Ichor)</b><br>สัจธรรมสูงสุด: <b>"สสารและวิญญาณคือคลื่นเสียง"</b> — สิ่งที่ประสานกับความถี่ของโลกจะคงรูป สิ่งที่เพี้ยนจะบิดเบี้ยวและพังทลาย')}
       ${sec('arcana', '🎼 เวทมนตร์และเทคโนโลยี', '<b>Resonant Harmonics:</b> ผู้ใช้เวท (Harmonizer) ใช้ส้อมเสียง ขลุ่ยผลึก หรือสายฮาร์ปโลหะสร้างคลื่นความถี่ — ความถี่สั้นเร่งความร้อน (ไฟ) ความถี่ซ่อมแซมโครงสร้างเซลล์ (รักษา)<br><b>Chime-Punk:</b> เครื่องจักรขับด้วยห้องสะท้อนเสียง (Harmonic Chambers) และผลึกเสียง (Reson-Cores)')}
       ${sec('history', '⏳ ประวัติศาสตร์', '<b>The Great Octave</b> — ทุกชีวิตสื่อสารผ่านเจตจำนงโดยไม่ต้องมีภาษา<br><b>ปีที่ 0: The Shattered Chord</b> — จักรวรรดิพยายามสร้าง "บทเพลงสั่งฟ้า" แกนผลึกโลกแตก เกิดคลื่นรบกวนถาวร (The Cacophony)<br><b>ปีที่ 1–250: The Era of Tuning</b> — ผู้รอดชีวิตค้นพบศาสตร์การตีโลหะปรับเสียง สามขั้วอำนาจก่อตั้ง<br><b>ปีที่ 312: The Present Drone</b> — คลื่นรบกวนทรงพลังขึ้น เกิดโรค "หูบอดวิญญาณ" (Soul-Deafness)')}
@@ -855,6 +860,8 @@
   #astDialog{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);width:min(640px,calc(100vw - 24px));z-index:60;display:flex;gap:12px;padding:12px 14px;background:rgba(13,17,27,.94);backdrop-filter:blur(12px);border:1px solid rgba(250,204,21,.35);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.65);color:#e5e7eb;font:13px/1.55 'Sarabun','Segoe UI',sans-serif;animation:astDlgIn .25s ease-out}
   #astDialog[hidden]{display:none}
   @keyframes astDlgIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+  .ast-dlg-por.img{width:96px;height:96px;padding:0;overflow:hidden;border:1px solid rgba(250,204,21,.45);box-shadow:0 0 18px rgba(250,204,21,.18)}
+  .ast-dlg-por img{width:100%;height:100%;object-fit:cover;display:block}
   .ast-dlg-por{font-size:42px;width:60px;height:60px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.05);border-radius:12px;flex:none}
   .ast-dlg-main{flex:1;min-width:0}
   .ast-dlg-who{font:700 13px 'Cinzel','Sarabun',serif;color:#fde68a;margin-bottom:3px}

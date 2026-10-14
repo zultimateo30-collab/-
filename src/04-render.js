@@ -65,7 +65,34 @@ function buildTiles(biome) {
     return c;
   };
   out[T.WALL] = [0, 1, 2, 3].map((v) => wall(v)); out[T.HOLLOW] = [0, 1, 2, 3].map((v) => wall(v, 1));
+  const tex = A.texImg(biome); if (tex) texTiles(out, tex, B); out.tex = !!tex;
   return out;
+}
+// ---- textured tiles: strip of 7 squares (ground, ground2, path, floor, wall_top, wall_side, water).
+// Each square covers a 4x4 block of tiles, so tile (x&3, y&3) samples its own quarter -> seamless across tiles.
+const TEXC = {};
+A.texImg = (b) => { let im = TEXC[b]; if (im === undefined) { const src = A.ASSETS && A.ASSETS['tex_' + b]; if (!src) return (TEXC[b] = null); im = TEXC[b] = new Image(); im.src = src; } return im && im.complete && im.naturalWidth ? im : null; };
+function texTiles(out, tex, B) {
+  const S = tex.naturalHeight, q = S / 4;
+  const mkc = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const top = (slot, tint, k) => { const c = mkc(64, 32), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.save(); diamond(g, 0, 0, 64, 32); g.clip();
+    const a = k & 3, b = k >> 2; g.setTransform(32 / q, 16 / q, -32 / q, 16 / q, 32, 0); g.translate(-a * q, -b * q);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) g.drawImage(tex, slot * S, 0, S, S, dx * S, dy * S, S, S);
+    g.restore(); if (tint) { g.save(); diamond(g, 0, 0, 64, 32); g.clip(); g.fillStyle = tint; g.fillRect(0, 0, 64, 32); g.restore(); }
+    g.strokeStyle = 'rgba(0,0,0,0.06)'; diamond(g, 0.5, 0.5, 63, 31); g.stroke(); return c; };
+  const sixteen = (slot, tint) => Array.from({ length: 16 }, (_, k) => top(slot, tint, k));
+  out[T.G] = sixteen(0); out[T.G2] = sixteen(1); out[T.PATH] = sixteen(2); out[T.FLOOR] = sixteen(3);
+  out[T.WATER] = sixteen(6); out[T.DEEP] = sixteen(6, 'rgba(0,10,30,0.45)');
+  const wall = (k, hollow) => { const c = mkc(64, 32 + WH), g = c.getContext('2d'); g.imageSmoothingEnabled = false; const a = k & 3;
+    // left face (lit) then right face (shaded), texture u along the edge, v downward
+    g.setTransform(32 / q, 16 / q, 0, WH / q, 0, 16); g.drawImage(tex, 5 * S + a * q, 0, q, q, 0, 0, q, q);
+    g.setTransform(32 / q, -16 / q, 0, WH / q, 32, 32); g.drawImage(tex, 5 * S + ((a + 1) & 3) * q, q, q, q, 0, 0, q, q);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(0,0,0,0.32)'; g.beginPath(); g.moveTo(64, 16); g.lineTo(32, 32); g.lineTo(32, 32 + WH); g.lineTo(64, 16 + WH); g.closePath(); g.fill();
+    const grd = g.createLinearGradient(0, 16, 0, 32 + WH); grd.addColorStop(0, 'rgba(0,0,0,0)'); grd.addColorStop(1, 'rgba(0,0,0,0.35)'); g.fillStyle = grd; g.beginPath(); g.moveTo(0, 16); g.lineTo(32, 32); g.lineTo(64, 16); g.lineTo(64, 16 + WH); g.lineTo(32, 32 + WH); g.lineTo(0, 16 + WH); g.closePath(); g.fill();
+    g.drawImage(top(4, null, k), 0, 0); g.strokeStyle = 'rgba(255,255,255,0.14)'; g.beginPath(); g.moveTo(0, 16); g.lineTo(32, 32); g.lineTo(64, 16); g.stroke();
+    if (hollow) { g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = 2; g.beginPath(); g.moveTo(20, 30); g.lineTo(28, 40); g.lineTo(22, 52); g.lineTo(30, 62); g.stroke(); }
+    return c; };
+  out[T.WALL] = Array.from({ length: 16 }, (_, k) => wall(k)); out[T.HOLLOW] = Array.from({ length: 16 }, (_, k) => wall(k, 1));
 }
 
 // ------------------------------------------------------------------ human sprite (players / npcs / humanoid monsters)
@@ -387,7 +414,8 @@ let lastT = 0;
 R.draw = (dt) => {
   const G = A.G, m = G.map; if (!m) return;
   const t = (lastT += dt), W = R.W, H = R.H, z = R.zoom, P = G.P;
-  if (tileBiome !== m.biome || !tiles) { tiles = buildTiles(m.biome); tileBiome = m.biome; }
+  if (tileBiome !== m.biome || !tiles || (!tiles.tex && A.texImg(m.biome))) { tiles = buildTiles(m.biome); tileBiome = m.biome; }
+  const tv = (tt, i, x, y) => { const a = tiles[tt]; return a.length === 16 ? a[(x & 3) | ((y & 3) << 2)] : a[m.v[i] & 3]; };
   // camera
   const [ppx, ppy] = A.isoPx(P.x, P.y);
   R.cam.px = A.lerp(R.cam.px || ppx, ppx, Math.min(1, dt * 8)); R.cam.py = A.lerp(R.cam.py || ppy, ppy - 20, Math.min(1, dt * 8));
@@ -408,10 +436,10 @@ R.draw = (dt) => {
     const i = y * m.w + x, tt = m.t[i];
     const px = (x - y) * HW, py = (x + y) * HH;
     if (px < R.cam.px - W / z / 2 - 70 || px > R.cam.px + W / z / 2 + 70 || py < R.cam.py - H / z / 2 - 80 || py > R.cam.py + H / z / 2 + 40) continue;
-    if (tt === T.WALL || tt === T.HOLLOW) { draws.push({ d: x + y + 1, k: 0, x, y, tt, px, py, v: m.v[i] }); continue; }
+    if (tt === T.WALL || tt === T.HOLLOW) { draws.push({ d: x + y + 1, k: 0, x, y, tt, px, py, v: m.v[i], img: tv(tt, i, x, y) }); continue; }
     if (tt === T.VOID) { if ((m.flag[i] & 1) && bridgesOpen) { ctx.globalAlpha = 0.55 + Math.sin(t * 4 + x) * 0.15; ctx.fillStyle = '#7dd3fc'; diamond(ctx, px - HW, py, 64, 32); ctx.fill(); ctx.globalAlpha = 1; } continue; }
-    if ((m.flag[i] & 4) && A.world && !A.world.platformUp(m, x, y)) { ctx.globalAlpha = 0.25; ctx.drawImage(tiles[tt][m.v[i] & 3], px - HW, py + 10); ctx.globalAlpha = 1; continue; }
-    ctx.drawImage(tiles[tt][m.v[i] & 3], px - HW, py);
+    if ((m.flag[i] & 4) && A.world && !A.world.platformUp(m, x, y)) { ctx.globalAlpha = 0.25; ctx.drawImage(tv(tt, i, x, y), px - HW, py + 10); ctx.globalAlpha = 1; continue; }
+    ctx.drawImage(tv(tt, i, x, y), px - HW, py);
     if (tt === T.WATER || tt === T.DEEP) { ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1; const o = Math.sin(t * 2 + x * 0.7 + y * 0.4) * 6; ctx.beginPath(); ctx.moveTo(px - 10 + o, py + 14); ctx.lineTo(px + 4 + o, py + 14); ctx.stroke(); }
     else if (tt === T.BOG) { const ph = (t * 1.5 + A.hash2(x, y, 1) * 6) % 1; ctx.fillStyle = `rgba(255,200,120,${0.5 - ph * 0.5})`; ctx.beginPath(); ctx.arc(px + (A.hash2(x, y, 2) - 0.5) * 30, py + 16 - ph * 6, 2 + ph * 3, 0, 7); ctx.fill(); }
     const fl = m.flag[i];
@@ -436,7 +464,7 @@ R.draw = (dt) => {
   draws.push({ d: P.x + P.y, k: 3, e: P });
   draws.sort((a, b) => a.d - b.d);
   for (const dr of draws) {
-    if (dr.k === 0) { ctx.drawImage(tiles[dr.tt][dr.v & 3], dr.px - HW, dr.py - WH); if (dr.tt === T.HOLLOW && G.revealHollow > 0) { ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; diamond(ctx, dr.px - HW, dr.py - WH, 64, 32); ctx.stroke(); } continue; }
+    if (dr.k === 0) { ctx.drawImage(dr.img, dr.px - HW, dr.py - WH); if (dr.tt === T.HOLLOW && G.revealHollow > 0) { ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; diamond(ctx, dr.px - HW, dr.py - WH, 64, 32); ctx.stroke(); } continue; }
     if (dr.k === 9) { ctx.fillStyle = 'rgba(240,250,255,0.55)'; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(dr.px + Math.sin(t * 9 + k) * 4, dr.py + 10 - k * 18 * dr.h, 8 + k * 2, 10, 0, 0, 7); ctx.fill(); } continue; }
     if (dr.k === 1) { const [px, py] = A.isoPx(dr.p.x, dr.p.y); const f = PD[dr.p.type]; if (!f) continue; ctx.save(); ctx.translate(px, py); if (dr.p.s && dr.p.type !== 'house' && dr.p.type !== 'dome' && dr.p.type !== 'grandbell') ctx.scale(dr.p.s, dr.p.s); if (!dr.p.onWall) { ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(0, 0, 14, 6, 0, 0, 7); ctx.fill(); } f(ctx, dr.p, t); ctx.restore(); continue; }
     if (dr.k === 2) { const [px, py] = A.isoPx(dr.o.x, dr.o.y); const f = OD[dr.o.kind]; if (!f) continue; ctx.save(); ctx.translate(px, py); f(ctx, dr.o, t); ctx.restore(); continue; }

@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>โรงงานข้อมูลชานม</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e09a52">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="DE ชานม">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<style>
+@font-face{font-family:'Mitr';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/mitr-thai-400-normal.woff2) format('woff2');unicode-range:U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'Mitr';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/mitr-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Mitr';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/mitr-thai-500-normal.woff2) format('woff2');unicode-range:U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'Mitr';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/mitr-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Mitr';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/mitr-thai-600-normal.woff2) format('woff2');unicode-range:U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'Mitr';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/mitr-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'IBM Plex Sans Thai';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ibm-plex-sans-thai-thai-400-normal.woff2) format('woff2');unicode-range:U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'IBM Plex Sans Thai';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ibm-plex-sans-thai-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'IBM Plex Sans Thai';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-sans-thai-thai-500-normal.woff2) format('woff2');unicode-range:U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'IBM Plex Sans Thai';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-sans-thai-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'IBM Plex Sans Thai';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/ibm-plex-sans-thai-thai-600-normal.woff2) format('woff2');unicode-range:U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'IBM Plex Sans Thai';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/ibm-plex-sans-thai-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+</style>
+<style>
+/* VOICE everyday game: a cozy management sim where you are the on-call data engineer
+   IDEA a tiny top-down boba town feeding a data factory; incidents pause the board for your call
+   PICTURE the live factory map, 2D characters carrying real order rows station to station
+   COLOUR caramel field, tea-brown ink, taro accent, strawberry for alarms, matcha for pass
+   TYPE Mitr 500 display + IBM Plex Sans Thai text
+   LAYOUT laptop: map left, mission + log right; phone: title, map with in-map cards, controls, log */
+:root{color-scheme:light dark;--bg:light-dark(#fffaf3,#1a120d);--ink:light-dark(#2b1b10,#f5e9dc);--mute:light-dark(#6f5948,#c4ae99);--card:light-dark(#ffffff,#25180f);--line:light-dark(#ecdcc9,#3e2c1f);--car:light-dark(#e09a52,#6e421f);--carInk:light-dark(#2b1b10,#fff1e2);--taro:light-dark(#6b4fb8,#a990ee);--bad:light-dark(#d23652,#ff6b84);--ok:light-dark(#23844d,#5fd18f);--warn:light-dark(#b97800,#f2b640)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);padding-bottom:env(safe-area-inset-bottom,0px);overscroll-behavior-y:contain}
+.install{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px;max-width:62ch;background:rgba(255,255,255,.35);border-radius:12px;padding:8px 10px;font-size:15px}
+.install .go{min-height:42px;font-size:16px}
+@media (display-mode: standalone){.top{padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-bottom:12px}.top p{display:none}.top h1{font-size:24px}.install{display:none!important}}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Mitr,"IBM Plex Sans Thai",sans-serif;font-weight:500;line-height:1.15;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(30px,6vw,48px);text-wrap:balance}
+h2{font-size:clamp(22px,3.4vw,30px);margin-bottom:12px}
+h3{font-size:18px;margin-bottom:6px}
+p{margin:0 0 10px}
+a{color:var(--taro)}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--car);color:var(--carInk);padding-top:clamp(20px,4vw,48px);padding-bottom:20px}
+.top p{max-width:62ch;font-size:16px;margin:8px 0 0}
+.game{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:28px;align-items:start;padding-top:18px}
+.phud{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;font-size:14px;color:var(--mute)}
+.phud b{font-family:Mitr,sans-serif;font-weight:500;color:var(--ink);font-size:16px;white-space:nowrap}
+.meter{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.meter i{display:inline-block;width:84px;height:8px;border-radius:9px;background:var(--line);overflow:hidden}
+.meter s{display:block;height:100%;width:70%;background:var(--ok);text-decoration:none;transition:width .4s}
+.hud{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:14px;padding:6px 2px;color:var(--mute)}
+.hud b{font-family:Mitr,sans-serif;font-weight:500;color:var(--ink);font-size:15px;white-space:nowrap}
+.hud .clock{font-size:22px}
+.world{position:relative;width:min(100%,calc((100svh - 150px) * .5625));margin-inline:auto;aspect-ratio:360/640;border-radius:18px;overflow:hidden;background:#efe3cc;box-shadow:0 0 0 1px var(--line)}
+.world canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;cursor:pointer}
+.world.dim canvas{filter:saturate(.75) brightness(.9)}
+.banner{position:absolute;left:10px;right:10px;top:10px;background:rgba(43,27,16,.92);color:#fff6ea;border-radius:14px;padding:12px 14px;font-size:15px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.banner button{flex:none;background:#fff6ea;color:#2b1b10;border:0}
+.tip{position:absolute;left:10px;right:10px;top:10px;background:rgba(43,27,16,.93);color:#fff6ea;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;pointer-events:none}
+.tip b{font-family:Mitr,sans-serif;font-weight:500}
+.ov{position:absolute;left:8px;right:8px;bottom:8px;max-height:calc(100% - 16px);overflow:auto;background:var(--card);color:var(--ink);border-radius:16px;padding:14px 14px 12px;box-shadow:0 10px 30px rgba(30,15,5,.35);font-size:15px;line-height:1.5}
+.ov.top{top:8px;bottom:auto}
+.ov h3{font-size:20px;margin:0 0 6px}
+.ov .list{padding-left:18px;margin:6px 0}
+.ev{background:#22160e;color:#f7ead8;border-radius:10px;padding:8px 10px;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 8px}
+.opts{display:grid;gap:8px;margin-top:8px}
+.opt{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;min-height:48px;font-size:15px;line-height:1.35}
+.opt:hover{border-color:var(--taro)}
+.opt small{flex:none;font-size:13px;color:var(--mute);white-space:nowrap}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.ok-t{color:var(--ok)}.warn-t{color:var(--warn)}.bad-t{color:var(--bad)}
+.dec{border-top:1px solid var(--line);padding:8px 0;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:13px}
+.stat b{display:block;font-family:Mitr,sans-serif;font-size:20px;font-weight:500;white-space:nowrap}
+.shop{display:grid;gap:8px;margin-top:8px}
+.item{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg);font-size:14px;line-height:1.4}
+.ico{width:30px;height:30px;border-radius:8px;background:#2b1b10;color:#fff;display:grid;place-items:center;font:500 13px Mitr,sans-serif;font-style:normal}
+.buy{border:0;background:var(--taro);color:#fff;border-radius:10px;min-height:40px;min-width:56px;padding:0 10px;font:500 15px Mitr,sans-serif}
+.buy:disabled{opacity:.4;cursor:default}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+button{font:inherit;color:inherit;cursor:pointer}
+.go{background:var(--taro);color:#fff;border:0;border-radius:12px;min-height:46px;padding:0 20px;font-family:Mitr,sans-serif;font-size:17px}
+.go:disabled{opacity:.5;cursor:default}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;min-height:44px;padding:0 12px;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--taro);outline-offset:2px}
+.panel h2{font-size:22px;margin:0 0 4px}
+.sub{color:var(--mute);font-size:15px;margin-bottom:10px}
+.owned{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.owned span{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 10px 3px 4px;font-size:14px}
+.owned .ico{width:22px;height:22px;border-radius:6px;font-size:11px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.presets button{border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:40px;padding:0 14px;font-size:14px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.chip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:8px 10px;min-height:56px}
+.chip b{font-weight:600;font-size:15px}
+.chip small{font-size:13px;color:var(--mute)}
+.chip[aria-pressed=true]{border-color:var(--taro);background:color-mix(in srgb,var(--taro) 14%,var(--card))}
+.chip[aria-pressed=true] b::after{content:" ✓";color:var(--taro)}
+.t-crash{color:var(--bad)!important}.t-silent{color:var(--warn)!important}
+.detail{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:15px;min-height:72px}
+.modebox{margin-top:16px}
+.log{margin-top:16px}
+.log ol{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto;border-top:1px solid var(--line)}
+.log li{display:grid;grid-template-columns:46px minmax(0,1fr);gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.log time{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.log .w{color:var(--warn)}.log .f{color:var(--bad)}.log .p{color:var(--ok)}
+.report{background:var(--card);border-block:1px solid var(--line)}
+.cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.col{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--bg)}
+.col h3{font-size:16px}
+.big{font-family:Mitr,sans-serif;font-size:clamp(22px,4vw,30px);white-space:nowrap}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:14px;border-top:1px dashed var(--line);padding-top:4px;margin-top:4px}
+.kv span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;border-radius:8px;padding:2px 8px;font-size:13px;margin-top:8px;font-weight:600}
+.tag.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.tag.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.tag.bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.verdict{font-size:17px;max-width:75ch}
+.hours{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}
+.hrs{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid var(--line)}
+.hrs i{flex:1;position:relative;height:100%;display:block}
+.hrs i span{position:absolute;bottom:0;left:0;right:0;border-radius:2px 2px 0 0}
+.hrs i .tr{background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.hrs i .v{left:22%;right:22%;background:var(--taro)}
+.hrs.nv i .v{background:var(--bad)}
+.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--bg);font-size:15px}
+.card p{margin:4px 0}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 16px;font-size:14px;margin:8px 0 0}
+.checks div{display:flex;gap:8px;align-items:baseline}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block;transform:translateY(1px)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.list{margin:0;padding-left:20px}
+.list li{margin:4px 0}
+.road{list-style:none;padding:0;margin:0}
+.road li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.road b{font-family:Mitr,sans-serif;font-weight:500;white-space:nowrap}
+.money{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px;margin:10px 0}
+.money div{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card)}
+details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+pre{background:#22160e;color:#f7ead8;border-radius:10px;padding:12px;font-size:13px;line-height:1.5;overflow-x:auto;margin:8px 0 0}
+.copy{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:40px;padding:0 12px;font-size:14px}
+.note{font-size:13px;color:var(--mute)}
+footer{padding:20px max(5vw,16px) 40px;color:var(--mute);font-size:14px}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}.stage{max-width:520px;width:100%;margin:0 auto}}
+@media(max-width:600px){.cmp{grid-template-columns:minmax(0,1fr)}.hours,.two{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.road li{grid-template-columns:76px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.meter s{transition:none}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>โรงงานข้อมูลชานม</h1>
+<p>คุณคือ Data Engineer เวรเช้า เวลาข้อมูลพัง เกมจะหยุดให้คุณตัดสินใจเองว่าจะแก้ยังไง เล่นให้ครบ 7 วัน หรือเข้าโหมดทดลองอิสระเพื่อเลือกปัญหาเองแล้วเทียบกับวันที่ไม่มี DE</p>
+<div class="install" id="install" hidden><span id="installTxt">ติดตั้งเป็นแอปบนเครื่องนี้ เล่นออฟไลน์ได้</span><button class="go" id="installBtn" type="button" hidden>ติดตั้งแอป</button></div>
+</div></header>
+
+<main class="band game wrap">
+<div class="stage">
+  <div class="phud" id="phud"><b id="pDay">วันที่ 1/7</b><span>เครดิต <b id="pCr">60</b></span><span class="meter">ความเชื่อใจ <i><s id="pTrust"></s></i><b id="pTrustN">70%</b></span></div>
+  <div class="hud"><b class="clock" id="clk">06:00</b><span>คลังดิบ <b id="hB">0</b></span><span>กักไว้ <b id="hQ">0</b></span><span>ตัดซ้ำ <b id="hD">0</b></span><span>คลังทอง <b id="hG">฿0</b></span></div>
+  <div class="world" id="box"><canvas id="cv" aria-label="แผนที่โรงงานข้อมูลมุมสูง แตะสถานีเพื่อดูข้อมูล"></canvas>
+    <div class="banner" id="banner" hidden><span id="bannerTxt"></span><button class="copy" id="toReport" type="button">ดูสรุป</button></div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="ov" id="ov" hidden role="dialog" aria-live="polite"></div>
+  </div>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="โหมด" id="app"><button type="button" data-v="play" aria-pressed="true">เล่นเป็น DE</button><button type="button" data-v="sandbox" aria-pressed="false">ทดลองอิสระ</button></div>
+    <div class="seg" role="group" aria-label="ความเร็ว" id="spd"><button type="button" data-v="1" aria-pressed="true">1x</button><button type="button" data-v="2" aria-pressed="false">2x</button><button type="button" data-v="4" aria-pressed="false">4x</button></div>
+    <button class="go" id="go" type="button" hidden>เริ่มวันใหม่</button>
+  </div>
+</div>
+
+<aside class="panel">
+  <div id="playPanel">
+    <h2>ภารกิจ: DE เวรเช้า 7 วัน</h2>
+    <p class="sub">ส่งยอดขายที่ถูกต้องให้ผู้จัดการก่อน 09:00 ทุกวัน เมื่อมีปัญหา การ์ดจะเด้งบนแผนที่ให้คุณเลือกวิธีแก้ ทุกทางกินเวลาไม่เท่ากัน ตัวเลขที่ผิดแบบเงียบจะถูกฝ่ายบัญชีจับได้วันถัดไป แตะที่ไหนบนแผนที่ก็ได้ ตัวคุณจะเดินไป แตะสถานีเพื่อดูว่าทำหน้าที่อะไร</p>
+    <h3>ระบบอัตโนมัติที่ติดตั้งแล้ว</h3>
+    <div class="owned" id="owned"></div>
+    <button class="copy" id="reset" type="button">เริ่มภารกิจใหม่ตั้งแต่วันที่ 1</button>
+  </div>
+  <div id="sbxPanel" hidden>
+    <h2>เลือกปัญหาของวันนี้</h2>
+    <p class="sub">กดเลือกได้หลายข้อ ป้ายสีบอกว่าถ้าไม่มี DE จะเกิดอะไร: <span class="t-crash">พังทั้งรอบ</span> หรือ <span class="t-silent">ตัวเลขผิดแบบเงียบ</span></p>
+    <div class="presets"><button type="button" data-p="none">วันปกติ</button><button type="button" data-p="rand">สุ่ม 3 ปัญหา</button><button type="button" data-p="all">วันนรก (ทุกข้อ)</button></div>
+    <div class="chips" id="chips"></div>
+    <div class="detail" id="detail"></div>
+    <div class="modebox">
+      <h2>ใครดูแลระบบ</h2>
+      <div class="seg" role="group" aria-label="ผู้ดูแล" id="mode"><button type="button" data-v="de" aria-pressed="true">มี DE ดูแล</button><button type="button" data-v="naive" aria-pressed="false">สคริปต์มือใหม่ ไม่มี DE</button></div>
+    </div>
+  </div>
+  <div class="log"><h2>บันทึกเหตุการณ์</h2><ol id="log"></ol></div>
+</aside>
+</main>
+
+<section class="band report" id="report"><div class="wrap" id="rep"></div></section>
+
+<section class="band"><div class="wrap">
+<h2>ของในเกม = งานจริงของ Data Engineer</h2>
+<p class="verdict">ทุกสถานีในแผนที่คือขั้นตอนที่มีอยู่จริงในบริษัท ต่างกันแค่ขนาดข้อมูลกับชื่อเครื่องมือ ระบบอัตโนมัติที่ซื้อในเกมก็คือสิ่งที่ DE เขียนจริงหลังเจอปัญหาเดิมซ้ำ</p>
+<div class="scroll"><table class="stack"><thead><tr><th>ในเกม</th><th>ชื่อในงานจริง</th><th>DE ทำอะไรตรงนี้</th><th>เครื่องมือที่บริษัทนิยม</th></tr></thead><tbody id="mapT"></tbody></table></div>
+
+<h2 style="margin-top:32px">บันทึกการรันจริง 7 วัน</h2>
+<p>เกมด้านบนจำลองกฎชุดเดียวกับโค้ด Python ที่รันจริง (DuckDB, ไฟล์ 35 ไฟล์ จาก 4 ช่องทาง + ไฟล์ราคา) ตารางนี้คือผลจากการรันอัตโนมัติทุกเช้า 06:00 เป็นเวลา 7 วัน</p>
+<div class="scroll"><table class="stack"><thead><tr><th>รอบรัน</th><th>วันขาย</th><th>ผล</th><th>แก้ว</th><th>รายได้</th><th>เกิดอะไรขึ้น</th></tr></thead><tbody id="runT"></tbody></table></div>
+
+<h2 style="margin-top:32px">โค้ดจริงที่อยู่เบื้องหลัง</h2>
+<details><summary>ล้างข้อมูลทีละแถว: แปลงปี พ.ศ., UTC, ชื่อเมนู แล้วตัดสินว่าจะเก็บหรือกัก</summary><pre id="c1">def standardize(rec, cfg, file_bd):
+    &quot;&quot;&quot;คืน (แถวที่สะอาด, None) หรือ (None, เหตุผลที่ต้องกักไว้)&quot;&quot;&quot;
+    f = {k: pick(rec, al) for k, al in cfg[&quot;fields&quot;].items()}
+    try:
+        ts = parse_ts(f[&quot;ts&quot;], cfg)
+    except (ValueError, TypeError):
+        return None, &quot;BAD_TIMESTAMP&quot;
+    if ts.date() != file_bd:
+        return None, &quot;OUTSIDE_BUSINESS_DATE&quot;
+    raw_item = (f[&quot;item&quot;] or &quot;&quot;).strip().upper()
+    sku = raw_item if raw_item in VALID_SKUS else ITEM_MAP.get((f[&quot;item&quot;] or &quot;&quot;).strip().upper()) \
+        or ITEM_MAP.get((f[&quot;item&quot;] or &quot;&quot;).strip())
+    if sku is None:
+        return None, &quot;UNKNOWN_MENU&quot;
+    q = (f[&quot;qty&quot;] or &quot;&quot;).strip()
+    if q == &quot;&quot;:
+        return None, &quot;MISSING_QTY&quot;
+    qty = int(float(q))
+    if qty &lt;= 0:
+        return None, &quot;NON_POSITIVE_QTY&quot;
+    status = STATUS_MAP.get((f[&quot;status&quot;] or &quot;&quot;).strip().upper()) or STATUS_MAP.get((f[&quot;status&quot;] or &quot;&quot;).strip())
+    if status is None:
+        return None, &quot;UNKNOWN_STATUS&quot;
+    price = float((f[&quot;unit_price&quot;] or &quot;0&quot;).replace(&quot;,&quot;, &quot;&quot;))
+    return {&quot;bill_no&quot;: f[&quot;bill_no&quot;].strip(), &quot;order_ts&quot;: ts, &quot;business_date&quot;: file_bd, &quot;hour&quot;: ts.hour,
+            &quot;sku&quot;: sku, &quot;qty&quot;: qty, &quot;unit_price&quot;: price, &quot;status&quot;: status}, None</pre><button class="copy" type="button" data-c="c1">คัดลอก</button></details>
+<details><summary>SQL หาราคา ณ เวลาที่ขาย (as-of join) รองรับ happy hour</summary><pre id="c2">GOLD_STAGE_SQL = &quot;&quot;&quot;
+CREATE OR REPLACE TEMP TABLE stage_fact AS
+WITH o AS (SELECT * FROM silver.orders WHERE business_date = $bd AND status = &#x27;OK&#x27;),
+p AS (SELECT * FROM silver.menu_price WHERE business_date = $bd),   -- ใช้ราคาของ &quot;วันเดียวกัน&quot; เท่านั้น
+j AS (
+  SELECT o.*, p.price AS list_price, p.unit_cost, p.effective_from AS price_effective_from
+  FROM o ASOF LEFT JOIN p ON o.sku = p.sku AND o.order_ts &gt;= p.effective_from   -- ราคาล่าสุดที่ประกาศก่อนเวลาขาย
+)
+SELECT order_key, business_date, hour, shop_id, order_ts, sku, qty, unit_price, list_price, unit_cost,
+       price_effective_from,
+       round(qty * unit_price, 2)                         AS revenue,
+       round(qty * (unit_price - unit_cost), 2)           AS gross_profit,
+       abs(unit_price - list_price) / list_price           AS price_deviation,
+       coalesce(abs(unit_price - list_price) / list_price &gt; $lim, false) AS is_price_exception
+FROM j
+&quot;&quot;&quot;</pre><button class="copy" type="button" data-c="c2">คัดลอก</button></details>
+<details><summary>ตัวควบคุม: ถ้าด่านตรวจไม่ผ่าน ห้ามปล่อยเข้าคลังทอง</summary><pre id="c3">    for bd in dates:
+        stats = build_silver(con, bd)
+        n_price = build_silver_prices(con, bd)
+        con.execute(GOLD_STAGE_SQL, {&quot;bd&quot;: bd, &quot;lim&quot;: PRICE_DEVIATION_LIMIT})
+        dq = run_dq(con, run_id, bd, stats, events)
+        failed = [r for r in dq if r[&quot;status&quot;] == &quot;FAIL&quot;]
+        if failed:
+            block(con, bd, run_id, len(stats), now)
+            gate = &quot;BLOCKED&quot;
+            worst = &quot;FAILED&quot;
+        else:
+            gate = publish(con, bd, run_id, len(stats), now)
+            if any(r[&quot;status&quot;] == &quot;WARN&quot; for r in dq) and worst == &quot;SUCCESS&quot;:
+                worst = &quot;SUCCESS_WITH_WARNINGS&quot;</pre><button class="copy" type="button" data-c="c3">คัดลอก</button></details>
+</div></section>
+
+<section class="band" style="background:var(--card);border-top:1px solid var(--line)"><div class="wrap">
+<h2>สาย DE เหมาะกับคุณไหม</h2>
+<p class="verdict">DE คือคนสร้าง "ท่อ" ให้ข้อมูลจากต้นทางที่เละ ไหลมาเป็นตัวเลขที่เชื่อได้ ตรงเวลา ทุกวัน แบบอัตโนมัติ งานหลักคือออกแบบระบบ ไล่หาสาเหตุเวลาพัง และทำให้มันไม่พังซ้ำ</p>
+<div class="two">
+  <div><h3>ข้อดี</h3><ul class="list">
+    <li>เนื้องานเป็นระบบและตรรกะ ได้ออกแบบ ได้แก้ปริศนาว่าตัวเลขเพี้ยนเพราะอะไร</li>
+    <li>ตลาดต้องการต่อเนื่อง ทุกบริษัทที่ทำ dashboard หรือ AI ต้องมีท่อข้อมูลก่อน</li>
+    <li>คุยกับคนน้อยกว่า BA เน้นทำงานลึกเป็นช่วงยาว</li>
+    <li>เงินเดือนโตเร็วเมื่อมีประสบการณ์ cloud และ pipeline จริง</li>
+  </ul></div>
+  <div><h3>ข้อเสีย</h3><ul class="list">
+    <li>ทางเข้าแคบกว่า DA/BA: ตำแหน่ง junior ตรงๆ มีน้อย หลายที่อยากได้คนมีประสบการณ์</li>
+    <li>มีงาน on-call: pipeline พังตอนตีห้า คนแรกที่โดนตามคือ DE</li>
+    <li>งานส่วนใหญ่ "มองไม่เห็น" ถ้าทำดี ไม่มีใครรู้ ถ้าพังทุกคนรู้</li>
+    <li>เครื่องมือเปลี่ยนเร็ว ต้องเรียนต่อตลอด</li>
+  </ul></div>
+</div>
+<h3 style="margin-top:22px">DE, BA, DA ต่างกันยังไง</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>ด้าน</th><th>Data Engineer</th><th>Data Analyst</th><th>Business Analyst</th></tr></thead><tbody>
+<tr><td data-l="ด้าน">ส่งมอบอะไร</td><td data-l="DE">ท่อข้อมูลและตารางที่สะอาด</td><td data-l="DA">คำตอบจากข้อมูล, dashboard</td><td data-l="BA">ความต้องการธุรกิจ, กระบวนการใหม่</td></tr>
+<tr><td data-l="ด้าน">เครื่องมือหลัก</td><td data-l="DE">SQL, Python, Airflow, cloud</td><td data-l="DA">SQL, Excel, Power BI</td><td data-l="BA">เอกสาร, process map, SQL พื้นฐาน</td></tr>
+<tr><td data-l="ด้าน">เวลาคุยกับคน</td><td data-l="DE">น้อยถึงปานกลาง</td><td data-l="DA">ปานกลาง</td><td data-l="BA">มาก</td></tr>
+<tr><td data-l="ด้าน">ทางเข้าสำหรับคนเปลี่ยนสาย</td><td data-l="DE">ยากสุด มักผ่าน DA/BI ก่อน</td><td data-l="DA">ง่ายสุด</td><td data-l="BA">ปานกลาง ใช้ความรู้ธุรกิจเดิมได้มาก</td></tr>
+</tbody></table></div>
+<h3 style="margin-top:22px">เงินเดือนฐานต่อปี (Payscale, 2026)</h3>
+<div class="money">
+  <div><span class="note">DE ในกรุงเทพฯ ค่ากลาง</span><div class="big">฿450,000</div><span class="note">ราว ฿37,500/เดือน</span></div>
+  <div><span class="note">DE ช่วงต้นอาชีพ ที่มีทักษะ ETL</span><div class="big">฿534,294</div><span class="note">ราว ฿44,500/เดือน</span></div>
+  <div><span class="note">Senior DE ทั้งประเทศ เฉลี่ย</span><div class="big">฿1,220,838</div><span class="note">ราว ฿101,700/เดือน</span></div>
+</div>
+<p class="note">ช่วงกว้างมากและกลุ่มตัวอย่างเล็ก อีกแหล่งที่เป็นเรทจ้างงาน (Second Talent) ให้ช่วงสูงกว่า ฿720,000–2,200,000/ปี ใช้เป็นภาพคร่าวๆ เท่านั้น: <a href="https://www.payscale.com/research/TH/Job=Data_Engineer/Salary/abe70aee/Bangkok">Payscale DE Bangkok</a> · <a href="https://www.payscale.com/research/TH/Job=Data_Engineer/Salary/5dfd2cfd/Early-Career-Bangkok-ETL-Extract-transform-load">Payscale early-career ETL</a> · <a href="https://www.payscale.com/research/TH/Job=Senior_Data_Engineer/Salary">Payscale Senior DE</a> · <a href="https://www.secondtalent.com/developer-rate-card/data-engineer-thailand/">Second Talent</a></p>
+<h3 style="margin-top:22px">แผน 16 สัปดาห์ สำหรับคนทำงานกะ</h3>
+<ol class="road">
+<li><b>สัปดาห์ 1–4</b><span>SQL ให้แน่น: SELECT, JOIN, GROUP BY, window function ฝึกกับฐานข้อมูลในโปรเจกต์นี้ (เปิด warehouse.duckdb แล้วตอบคำถามเอง เช่น "เมนูไหนกำไรต่อแก้วสูงสุดช่วง happy hour")</span></li>
+<li><b>สัปดาห์ 5–8</b><span>Python สำหรับข้อมูล: อ่านไฟล์หลาย format, encoding, วันที่และเขตเวลา, pandas แบบฝึก: เพิ่มช่องทางที่ 5 เข้า pipeline นี้</span></li>
+<li><b>สัปดาห์ 9–12</b><span>ออกแบบตาราง (star schema), dbt พื้นฐาน, ตั้งเวลารันอัตโนมัติ, ลอง cloud ฟรี (BigQuery sandbox)</span></li>
+<li><b>สัปดาห์ 13–16</b><span>โปรเจกต์จบของตัวเองขึ้น GitHub: ข้อมูลจริงที่สนใจ ทำครบ ingest → clean → test → dashboard แล้วเขียน README ให้คนอ่านรู้เรื่อง</span></li>
+</ol>
+<h3 style="margin-top:22px">สิ่งที่คนเปลี่ยนสายมักพลาด</h3>
+<ul class="list">
+<li>เรียน Python ก่อน SQL: งาน data ระดับเริ่มต้นใช้ SQL หนักกว่ามาก</li>
+<li>ดูคอร์สจบแต่ไม่มีผลงาน: ผู้สัมภาษณ์อยากเห็น GitHub ที่มีโปรเจกต์รันได้จริง</li>
+<li>เล็ง DE ตำแหน่งเดียว: ทางที่เป็นจริงกว่าคือเข้า DA, BI หรือ data ops ก่อน แล้วขยับเป็น DE ใน 1–2 ปี</li>
+<li>ทิ้งความรู้ธุรกิจเดิม: คนที่รู้ว่างานหน้าร้านจริงๆ เกิดข้อผิดพลาดตรงไหน คือคนที่ออกแบบด่านตรวจได้ดีที่สุด</li>
+</ul>
+</div></section>
+<footer>ร้าน "มุกมุก ที" และตัวเลขทั้งหมดในแอปนี้เป็นข้อมูลสมมติที่สร้างขึ้นเพื่อการเรียนรู้ · แอปเวอร์ชัน 1.0.0 · เปิดครั้งแรกแล้วเล่นออฟไลน์ได้ · ฟอนต์ Mitr และ IBM Plex Sans Thai (SIL Open Font License)</footer>
+
+<script>
+{
+const RUNS=[{"run_at": "21 พ.ย. 06:00", "date": "20 พ.ย.", "gate": "COMPLETE", "cups": 1058, "revenue": 49350.0, "note": "ตัดซ้ำ 2 · กัก 3 · ราคาผิดปกติ 0"}, {"run_at": "22 พ.ย. 06:00", "date": "21 พ.ย.", "gate": "COMPLETE", "cups": 1118, "revenue": 53119.0, "note": "เตือนยอดอโศกต่ำผิดปกติ ตรวจแล้วเป็นวันเสาร์ย่านออฟฟิศ (เตือนเกิน ต้องปรับกฎ) · ตัดซ้ำ 1 · กัก 2 · ราคาผิดปกติ 0"}, {"run_at": "23 พ.ย. 06:00", "date": "22 พ.ย.", "gate": "COMPLETE", "cups": 1043, "revenue": 49539.0, "note": "ตัดซ้ำ 4 · กัก 4 · ราคาผิดปกติ 3"}, {"run_at": "24 พ.ย. 06:00", "date": "23 พ.ย.", "gate": "COMPLETE", "cups": 1058, "revenue": 49538.0, "note": "ตัดซ้ำ 5 · กัก 3 · ราคาผิดปกติ 3"}, {"run_at": "25 พ.ย. 06:00", "date": "24 พ.ย.", "gate": "PARTIAL", "cups": 655, "revenue": 30342.0, "note": "แอปเดลิเวอรี่ส่งไฟล์ช้า ปล่อยแบบติดป้ายยังไม่ครบ · ตัดซ้ำ 2 · กัก 6 · ราคาผิดปกติ 0"}, {"run_at": "26 พ.ย. 06:00", "date": "24 พ.ย.", "gate": "COMPLETE", "cups": 1072, "revenue": 50687.0, "note": "ไฟล์เดลิเวอรี่ที่มาช้ามาถึงแล้ว เติมข้อมูลย้อนหลัง (backfill) ครบ · ตัดซ้ำ 2 · กัก 6 · ราคาผิดปกติ 0"}, {"run_at": "26 พ.ย. 06:00", "date": "25 พ.ย.", "gate": "COMPLETE", "cups": 971, "revenue": 45149.0, "note": "ตู้กดเปลี่ยนชื่อคอลัมน์ map อัตโนมัติ · ตัดซ้ำ 0 · กัก 3 · ราคาผิดปกติ 1"}, {"run_at": "27 พ.ย. 06:00", "date": "26 พ.ย.", "gate": "BLOCKED", "cups": 990, "revenue": 46689.0, "note": "ตู้กดเปลี่ยนชื่อคอลัมน์ map อัตโนมัติ · ไฟล์ราคาขาด BROWN_SUGAR ด่านกั้นไว้ · ตัดซ้ำ 0 · กัก 5 · ราคาผิดปกติ 2"}, {"run_at": "27 พ.ย. 09:40", "date": "26 พ.ย.", "gate": "COMPLETE", "cups": 990, "revenue": 46689.0, "note": "รันใหม่หลังได้ไฟล์ราคาฉบับแก้ ผ่านครบ · ตัดซ้ำ 0 · กัก 5 · ราคาผิดปกติ 2"}];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>'฿'+Math.round(n).toLocaleString('en-US');
+const pct=(a,b)=>b?((a-b)/b*100):0;
+const sgn=v=>(v>=0?'+':'')+v.toFixed(1)+'%';
+const p2=n=>String(n).padStart(2,'0');
+const hm=m=>{m=Math.round(m);return p2(Math.floor(m/60)%24)+':'+p2(m%60)};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const TH_DAY=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัส','ศุกร์','เสาร์'];
+const dlabel=d=>`${TH_DAY[d.getDay()]} ${d.getDate()} พ.ย.`;
+const ymdOf=d=>`${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}`;
+
+/* ---------------- โลกของเกม ---------------- */
+const SH=[{id:'S1',name:'สาขาสยาม',short:'สยาม',col:'#e4572e',x:40},{id:'S2',name:'แอปเดลิเวอรี่',short:'เดลิเวอรี่',col:'#169c8f',x:110},{id:'S3',name:'สาขาอโศก',short:'อโศก',col:'#3a6ea5',x:180},{id:'S4',name:'ตู้กดสถานีรถไฟ',short:'ตู้กด',col:'#e39b00',x:250}];
+const SHM=Object.fromEntries(SH.map(s=>[s.id,s]));
+const MENU={MILK_TEA:[45,16,'ชานมไข่มุก','Boba Milk Tea'],THAI_TEA:[40,13,'ชาไทย','Thai Tea'],GREEN_TEA:[50,19,'ชาเขียวมัทฉะ','Matcha'],COCOA:[45,15,'โกโก้','Cocoa'],BROWN_SUGAR:[60,22,'ชานมบราวน์ชูการ์','Brown Sugar'],FRUIT_TEA:[55,18,'ชาผลไม้','Fruit Tea'],COFFEE:[50,17,'กาแฟเย็น','Iced Coffee'],SMOOTHIE:[65,25,'สมูทตี้','Smoothie'],TARO:[50,18,'ชานมเผือก','Taro'],STRAWBERRY:[55,20,'ชานมสตรอว์เบอร์รี่','Strawberry Milk Tea']};
+const YOUNG={MILK_TEA:25,BROWN_SUGAR:15,THAI_TEA:15,GREEN_TEA:10,TARO:10,COCOA:8,FRUIT_TEA:8,SMOOTHIE:5,COFFEE:4};
+const WT={S1:YOUNG,S2:YOUNG,S3:{COFFEE:22,THAI_TEA:18,GREEN_TEA:15,MILK_TEA:15,BROWN_SUGAR:8,COCOA:7,FRUIT_TEA:7,TARO:5,SMOOTHIE:3},S4:{COFFEE:25,THAI_TEA:20,MILK_TEA:20,COCOA:15,GREEN_TEA:8,BROWN_SUGAR:5,TARO:4,FRUIT_TEA:2,SMOOTHIE:1}};
+const BASE={S1:9,S2:7,S3:8,S4:5};
+const HR={S1:[0,0,0,0,0,0,0,0,.3,.5,.7,1,1.6,1.5,1.4,1.6,1.7,1.5,1.3,1.2,1,.6,0,0],
+S2:[.4,.2,0,0,0,0,0,.2,.4,.5,.7,1.2,1.8,1.4,1,1.1,1,1.1,1.5,2,2.1,1.7,1.2,.8],
+S3:[0,0,0,0,0,0,0,.8,1.6,1.2,.8,1,1.8,1.4,1.2,1.3,1.1,1.3,.9,.6,.4,0,0,0],
+S4:[0,0,0,0,0,0,.6,1.8,2,1,.6,.5,.7,.6,.5,.6,1,1.9,2,1.3,.8,.5,.3,.2]};
+
+/* ปัญหา (การ์ดอธิบายในโหมดทดลอง) */
+const P=[
+{id:'late',name:'ไฟล์ส่งช้า',nt:'silent',nl:'ยอดหายทั้งช่องทาง',desc:'แอปเดลิเวอรี่ยังทำไฟล์ของเมื่อวานไม่เสร็จ ไม่ส่งมาตามนัด',chk:'ไฟล์มาครบทุกช่องทาง',de:'ปล่อยรายงานพร้อมป้าย "ยังไม่ครบ: รอเดลิเวอรี่" และเติมให้อัตโนมัติเมื่อไฟล์มาถึง (backfill)',nv:'ยอดเดลิเวอรี่เป็น 0 ผู้จัดการนึกว่ายอดตก'},
+{id:'encoding',name:'ภาษาไทยเพี้ยน',nt:'silent',nl:'ทิ้งทั้งสาขาเงียบๆ',desc:'POS สาขาสยามเปลี่ยนไปส่งไฟล์เป็น TIS-620 แทน UTF-8 ภาษาไทยกลายเป็น "àÅ¢·Õè"',chk:'อ่านภาษาไทยได้',de:'อ่านแบบ UTF-8 ไม่ผ่าน จึงถอดรหัสด้วย TIS-620 อัตโนมัติ แล้วแจ้งเตือนว่าต้นทางเปลี่ยน',nv:'อ่านชื่อเมนูไม่ออก ทิ้งทุกแถวของสยามโดยไม่บอกใคร'},
+{id:'utc',name:'เวลาเป็น UTC',nt:'silent',nl:'ยอดเลื่อนวัน กราฟเพี้ยน',desc:'แอปเดลิเวอรี่เปลี่ยนเวลาเป็น UTC (ช้ากว่าไทย 7 ชม.) โดยไม่แจ้ง',chk:'เขตเวลา',de:'ตัวอ่านเวลาเห็นตัว Z ท้ายเวลา รู้ว่าเป็น UTC จึงบวก 7 ชั่วโมง',nv:'ออเดอร์ตั้งแต่เที่ยงคืนถึง 7 โมงไปตกวันก่อน กราฟรายชั่วโมงเลื่อนไป 7 ชั่วโมง'},
+{id:'duprows',name:'แถวซ้ำ',nt:'silent',nl:'ยอดเกินจริง',desc:'POS สาขาสยาม export บางบิลออกมา 2 ครั้ง',chk:'เลขบิลไม่ซ้ำ',de:'ตัดซ้ำด้วยเลขบิล (unique key) เก็บแค่แถวแรก',nv:'นับบิลซ้ำเป็นยอดขาย ยอดเกินจริง'},
+{id:'dupfile',name:'ส่งไฟล์เดิมซ้ำ',nt:'silent',nl:'ยอดสาขาเป็น 2 เท่า',desc:'ระบบสาขาอโศกส่งไฟล์เดิมมาอีกรอบ',chk:'ไม่โหลดไฟล์ซ้ำ',de:'เทียบ checksum กับสมุดรับไฟล์ (file manifest) เคยโหลดแล้ว จึงข้าม',nv:'โหลดซ้ำทั้งไฟล์ ยอดอโศกเป็น 2 เท่า'},
+{id:'drift',name:'เปลี่ยนชื่อคอลัมน์',nt:'crash',nl:'พังทั้งรอบ',desc:'ตู้กดอัปเดตซอฟต์แวร์ เปลี่ยนคอลัมน์ qty เป็น quantity และเพิ่มคอลัมน์ใหม่',chk:'โครงสร้างคอลัมน์',de:'รู้จักชื่อใหม่จากตาราง alias จึง map ให้เอง และเตือนว่าโครงสร้างเปลี่ยน',nv:'หาคอลัมน์ qty ไม่เจอ สคริปต์ error ทั้งรอบ เช้านี้ไม่มีรายงาน'},
+{id:'price',name:'ไฟล์ราคาขาดเมนู',nt:'silent',nl:'กำไรเกินจริง',desc:'สำนักงานใหญ่ลืมใส่ราคาและต้นทุนของชานมบราวน์ชูการ์ในไฟล์ราคาวันนี้',chk:'ทุกเมนูมีราคา',de:'ด่านตรวจไม่ผ่าน จึงกั้นไม่ให้ตัวเลขผิดหลุดออกไป ระบบส่งอีเมลขอไฟล์ฉบับแก้ แล้วรันใหม่ (ช้าลงราวครึ่งชั่วโมง)',nv:'ต้นทุนบราวน์ชูการ์กลายเป็น 0 กำไรเกินจริงโดยไม่มีใครรู้'},
+{id:'typo',name:'คีย์ราคาผิด',nt:'silent',nl:'รายได้พุ่งเกินจริง',desc:'พนักงานสาขาอโศกพิมพ์ 450 แทน 45 หลายบิล',chk:'ราคาผิดปกติ ≤ 1%',de:'แยกบิลที่ราคาต่างจากราคาตั้งเกิน 30% ไปกอง "รอตรวจ" ส่งผู้จัดการสาขา ยังไม่นับรวมยอด',nv:'นับ 450 บาทเป็นรายได้จริง'},
+{id:'clock',name:'นาฬิกาเครื่องเพี้ยน',nt:'silent',nl:'ยอดหาย ไปโผล่ปีก่อน',desc:'เครื่อง POS อโศกตั้งปีผิดเป็นปีที่แล้วบางแถว',chk:'อัตรากักกัน ≤ 2%',de:'กักแถวที่วันที่ไม่ตรงไว้ก่อน แล้วแก้ปีให้ถูกเพราะเลขบิลยืนยันว่าเป็นของวันนี้',nv:'แถวเหล่านั้นถูกบันทึกเป็นยอดปีที่แล้ว ยอดวันนี้หาย'},
+{id:'newmenu',name:'เมนูใหม่ไม่มีในระบบ',nt:'silent',nl:'ทิ้งเมนูใหม่เงียบๆ',desc:'สาขาสยามเปิดขาย "ชานมสตรอว์เบอร์รี่" วันนี้ แต่ยังไม่มีในตารางชื่อเมนู',chk:'อัตรากักกัน ≤ 2%',de:'เมนูใหม่มีอยู่ในไฟล์ราคาของสำนักงานใหญ่แล้ว ระบบเพิ่มชื่อใน mapping ให้เอง ยอดครบ',nv:'ทิ้งแถวที่ไม่รู้จักแบบเงียบๆ'},
+{id:'empty',name:'ไฟล์ว่างเปล่า',nt:'silent',nl:'รายงานว่าขายได้ 0',desc:'ตู้กดส่งไฟล์มาตรงเวลา แต่มี 0 แถว',chk:'ปริมาณปกติ',de:'จับได้ว่าปริมาณผิดปกติ จึงนับว่ายังไม่ได้รับไฟล์ ติดป้ายยังไม่ครบ และขอไฟล์ใหม่',nv:'รายงานว่าตู้กดขายได้ 0 บาท'},
+{id:'crash',name:'เซิร์ฟเวอร์ล่มกลางทาง',nt:'silent',nl:'รันใหม่แล้วข้อมูลซ้ำ',desc:'ไฟดับตอนกำลังเขียนข้อมูลเข้าคลังทอง',chk:'นับแถวครบ',de:'retry อัตโนมัติ pipeline ลบข้อมูลของวันนั้นก่อนเขียนใหม่ทุกครั้ง (idempotent) จึงไม่ซ้ำ',nv:'กดรันใหม่แล้วต่อท้าย ข้อมูลส่วนแรกซ้ำ 2 รอบ'}];
+const PM=Object.fromEntries(P.map(p=>[p.id,p]));
+
+/* เหตุการณ์ในโหมดเล่น: หลักฐาน + ทางเลือก */
+let run=null;
+const ex=f=>run.rows.find(f);
+const billNo=x=>x.ch+ymdOf(run.date).slice(2)+String(x.seq).padStart(5,'0');
+const tOf=x=>`${p2(Math.floor(x.m/60))}:${p2(x.m%60)}:${p2(x.sec)}`;
+function lineS1(x){const d=run.date;return `${billNo(x)},${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()+543} ${tOf(x)},${MENU[x.sku][2]},${x.qty},${x.price.toFixed(2)},สำเร็จ`}
+function lineS3(x,yr,price){const d=run.date,h=Math.floor(x.m/60);return `${billNo(x)},${p2(d.getMonth()+1)}/${p2(d.getDate())}/${yr||d.getFullYear()} ${p2(h%12||12)}:${p2(x.m%60)}:${p2(x.sec)} ${h<12?'AM':'PM'},${MENU[x.sku][3]},${x.qty},${(price??x.price).toFixed(1)},OK`}
+function lineS2(x){const d=run.date,ms=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())+(x.m*60+x.sec-25200)*1000;return `{"orderId":"${billNo(x)}","createdAtUtc":"${new Date(ms).toISOString().slice(0,19)}Z","sku":"${x.sku.toLowerCase()}","qty":${x.qty}}`}
+const nRows=f=>run.rows.filter(f).length;
+const INC={
+late:{st:'landing',who:'loader',title:'ไฟล์เดลิเวอรี่ไม่มาตามนัด',
+ ev:()=>`คาดว่าจะได้: S2_delivery_${ymdOf(run.date)}.ndjson (ส่งก่อน 05:30 ทุกวัน)\nพบใน landing: —`,
+ ask:()=>'ถึงเวลารันแล้ว แต่ไฟล์แอปเดลิเวอรี่ยังไม่มา ปกติเดลิเวอรี่เป็นราว 40% ของยอดขาย',
+ opts:[{k:'tag',t:'รันต่อ ติดป้าย "ยังไม่ครบ: รอเดลิเวอรี่" แล้วเติมเมื่อไฟล์มา',say:'รันต่อ ติดป้ายยังไม่ครบ',min:5,q:'best',fb:'ผู้จัดการได้ตัวเลขตรงเวลา และรู้ว่าส่วนไหนยังขาด ตัวเลขที่ดีต้องบอกความครบของตัวเองได้'},
+  {k:'wait',t:'รอให้ไฟล์มาครบก่อน แล้วค่อยรันทั้งหมด',say:'รอไฟล์เดลิเวอรี่ก่อน',until:630,q:'ok',fb:'ตัวเลขครบและถูก แต่ไฟล์มา 10:30 ผู้จัดการต้องรอเกินเวลานัด'},
+  {k:'zero',t:'รันต่อเหมือนปกติ ไม่ต้องบอกใคร',say:'รันต่อเงียบๆ',min:0,q:'bad',fb:'รายงานดูครบ แต่ยอดเดลิเวอรี่เป็น 0 ผู้จัดการจะคิดว่ายอดตก นี่คือความผิดแบบเงียบที่อันตรายที่สุด'}]},
+empty:{st:'landing',who:'loader',title:'ไฟล์ตู้กดมาแต่ว่างเปล่า',
+ ev:()=>`S4_kiosk_${ymdOf(run.date)}.csv · 74 bytes\ntxn_no,txn_time,sku,qty,unit_price,status,machine_id\n(ไม่มีแถวข้อมูล ปกติราว 80 แถว)`,
+ ask:()=>'ไฟล์มาตรงเวลา แต่มีแค่หัวคอลัมน์',
+ opts:[{k:'tag',t:'นับว่ายังไม่ได้รับ ติดป้ายยังไม่ครบ แล้วขอไฟล์ใหม่',say:'ยังไม่นับตู้กด ขอไฟล์ใหม่',min:5,q:'best',fb:'ไฟล์ว่างไม่ได้แปลว่าขายได้ 0 การนับเป็น "ยังไม่ได้รับ" ทำให้ตัวเลขไม่โกหก'},
+  {k:'resend',t:'รอให้ตู้ส่งไฟล์ใหม่ก่อน ค่อยปล่อยรายงาน',say:'รอไฟล์ตู้กดใหม่',until:570,q:'ok',fb:'ได้ข้อมูลครบ แต่ไฟล์ใหม่มา 09:30 ช้ากว่านัด'},
+  {k:'zero',t:'ปล่อยไป วันนี้ตู้กดอาจไม่มีคนซื้อเลย',say:'ตู้กดขายได้ 0 ก็ได้มั้ง',min:0,q:'bad',fb:'ตู้ที่สถานีรถไฟขายได้ทุกวัน 0 แถวคือสัญญาณว่าไฟล์เสีย ไม่ใช่ยอดจริง'}]},
+encoding:{st:'bronze',who:'loader',title:'ไฟล์สยามอ่านไม่ออก',
+ ev:()=>`UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe0\nเปิดด้วยโปรแกรมทั่วไป: àÅ¢·ÕèºÔÅ,ÇÑ¹àÇÅÒ,àÁ¹Ù,¨Ó¹Ç¹`,
+ ask:()=>'ไฟล์ของสาขาสยามอ่านแบบ UTF-8 ไม่ได้ ตัวอักษรกลายเป็นภาษาต่างดาว',
+ opts:[{k:'decode',t:'ลองถอดรหัสแบบ TIS-620 (ภาษาไทยแบบเก่า) และตั้งให้ลองเองครั้งหน้า',say:'UTF-8 ไม่ได้ ลอง TIS-620... อ่านออกแล้ว',min:10,q:'best',fb:'POS ไทยรุ่นเก่ามักใช้ TIS-620 หรือ Windows-874 ถอดรหัสให้ถูกแล้วได้ข้อมูลครบทุกแถว'},
+  {k:'retype',t:'ขอให้สาขาส่งไฟล์ใหม่เป็น UTF-8',say:'ขอให้สาขาส่งไฟล์ใหม่',min:120,q:'ok',fb:'ได้ข้อมูลถูก แต่เสีย 2 ชั่วโมงกับสิ่งที่ถอดรหัสเองได้ใน 10 นาที'},
+  {k:'tag',t:'ข้ามไฟล์สยามวันนี้ ติดป้ายยังไม่ครบ',say:'ข้ามสยาม ติดป้ายไว้',min:5,q:'ok',fb:'ซื่อสัตย์ แต่ทิ้งข้อมูลทั้งสาขาโดยไม่จำเป็น'},
+  {k:'drop',t:'ข้ามแถวที่อ่านไม่ออก แล้วรันต่อเงียบๆ',say:'อ่านไม่ออก ข้ามไปละกัน',min:0,q:'bad',fb:'ยอดสาขาสยามหายทั้งก้อนโดยไม่มีใครรู้'}]},
+drift:{st:'bronze',who:'loader',title:'ตู้กดเปลี่ยนหัวคอลัมน์',
+ ev:()=>`เมื่อวาน: txn_no,txn_time,sku,qty,unit_price,status,machine_id\nวันนี้:   txn_no,txn_time,sku,quantity,unit_price,payment_method,status,machine_id\nKeyError: 'qty'`,
+ ask:()=>'สคริปต์หาคอลัมน์ qty ไม่เจอ งานหยุดอยู่ที่คลังดิบ',
+ opts:[{k:'alias',t:'บอกระบบว่า quantity คือ qty และเก็บคอลัมน์ใหม่ไว้ในคลังดิบ',say:'quantity คือ qty map ให้แล้ว',min:15,q:'best',fb:'ต้นทางเปลี่ยนชื่อคอลัมน์เป็นเรื่องปกติ ตาราง alias ทำให้รับได้ทันที และยังเก็บข้อมูลใหม่ไว้ใช้ทีหลัง'},
+  {k:'skip',t:'ข้ามไฟล์ตู้กดวันนี้ ติดป้ายยังไม่ครบ',say:'ข้ามตู้กด ติดป้ายไว้',min:5,q:'ok',fb:'ตัวเลขไม่โกหก แต่ทิ้งข้อมูลที่แก้ได้ใน 15 นาที'},
+  {k:'qty1',t:'ใส่จำนวน = 1 ทุกแถวไปก่อนให้รันผ่าน',say:'ใส่ 1 แก้วทุกแถวไปก่อน',min:5,q:'bad',fb:'ลูกค้าตู้กดซื้อ 2 แก้วบ่อย ยอดแก้วและรายได้ต่ำกว่าจริงแบบเงียบๆ'}]},
+dupfile:{st:'landing',who:'loader',title:'ไฟล์อโศกมาถึง 2 ไฟล์',
+ ev:()=>`S3_asoke_pos_${ymdOf(run.date)}.csv     sha256 9f2a…c41e\nS3_asoke_pos_${ymdOf(run.date)}(1).csv  sha256 9f2a…c41e`,
+ ask:()=>'ชื่อไฟล์ต่างกันนิดเดียว แต่ลายนิ้วมือ (checksum) เหมือนกันทุกตัวอักษร',
+ opts:[{k:'skip',t:'โหลดไฟล์เดียว เพราะ checksum ตรงกันคือไฟล์เดียวกัน',say:'checksum ซ้ำ ข้ามไฟล์ที่ 2',min:5,q:'best',fb:'checksum เหมือนกันแปลว่าเนื้อหาเหมือนกันทุกไบต์ ไฟล์ที่ 2 คือส่งซ้ำ'},
+  {k:'dropboth',t:'ไม่โหลดทั้งคู่ ขอไฟล์ใหม่ ติดป้ายยังไม่ครบ',say:'ไม่โหลดอโศกทั้งคู่',min:30,q:'ok',fb:'ปลอดภัย แต่ทิ้งข้อมูลอโศกที่ใช้ได้ทั้งหมด'},
+  {k:'load',t:'โหลดทั้งคู่ เผื่อเป็นข้อมูลคนละรอบ',say:'โหลดทั้งสองไฟล์',min:0,q:'bad',fb:'ยอดอโศกเป็น 2 เท่า ทั้งที่ checksum บอกอยู่แล้วว่าเป็นไฟล์เดียวกัน'}]},
+utc:{st:'silver',who:'timer',title:'เวลาออเดอร์เดลิเวอรี่แปลกๆ',
+ ev:()=>{const a=ex(x=>x.ch==='S2'&&x.m<420&&x.m>0),b=ex(x=>x.ch==='S2'&&x.m>=1110);return [a,b].filter(Boolean).map(lineS2).join('\n')+'\nถ้าอ่านตรงๆ: ช่วงขายดีย้ายไปตี 5 และหัวค่ำแทบไม่มีออเดอร์'},
+ ask:()=>'เวลาในไฟล์ลงท้ายด้วยตัว Z และช่วงขายดีดูเลื่อนไปจากปกติราว 7 ชั่วโมง',
+ opts:[{k:'convert',t:'เวลาที่มี Z คือ UTC บวก 7 ชั่วโมงเป็นเวลาไทย',say:'Z = UTC บวก 7 ชั่วโมง',min:10,q:'best',fb:'Z ย่อมาจาก Zulu คือ UTC ประเทศไทยคือ UTC+7 แปลงแล้วออเดอร์กลับไปอยู่วันและชั่วโมงที่ถูก'},
+  {k:'call',t:'โทรถามแอปเดลิเวอรี่ให้ชัวร์ก่อน แล้วค่อยแปลง',say:'โทรถามแอปก่อน',min:60,q:'ok',fb:'ได้คำตอบเดียวกัน แต่เสีย 1 ชั่วโมงกับสิ่งที่ตัว Z บอกอยู่แล้ว'},
+  {k:'asis',t:'อ่านตามที่เห็น อาจเป็นพฤติกรรมลูกค้าวันนี้',say:'อ่านเวลาตรงๆ',min:0,q:'bad',fb:'ออเดอร์หลังเที่ยงคืนถึง 7 โมงตกไปเป็นของเมื่อวาน กราฟรายชั่วโมงเลื่อนผิดทั้งเส้น'}]},
+duprows:{st:'silver',who:'magnet',title:'บิลเลขเดียวกันโผล่ซ้ำ',
+ ev:()=>{const x=ex(y=>y.dup);return x?lineS1(x)+'\n'+lineS1(x):''},
+ ask:()=>`สาขาสยามมี ${nRows(x=>x.dup)} แถวที่ซ้ำกันทุกช่อง ทั้งเลขบิล เวลา เมนู และจำนวน`,
+ opts:[{k:'dedupe',t:'ตัดซ้ำด้วยเลขบิล เก็บแถวแรก',say:'บิลซ้ำ ตัดทิ้ง',min:10,q:'best',fb:'เลขบิลคือ unique key แถวที่เหมือนกันทุกช่องคือ export ซ้ำ ไม่ใช่ลูกค้าสั่งซ้ำ'},
+  {k:'keep',t:'เก็บไว้ทั้งหมด อาจเป็นลูกค้าสั่งซ้ำ',say:'เก็บไว้ทั้งหมด',min:0,q:'bad',fb:'บิลเลขเดียวกันในวินาทีเดียวกันเป็น 2 ออเดอร์ไม่ได้ ยอดเกินจริง'},
+  {k:'dropall',t:'ลบทุกบิลที่มีเลขซ้ำทิ้ง ปลอดภัยไว้ก่อน',say:'ลบบิลที่ซ้ำทิ้งหมด',min:5,q:'bad',fb:'ลบต้นฉบับไปด้วย ยอดหายจริงๆ'}]},
+clock:{st:'silver',who:'timer',title:'บิลจากปีที่แล้ว?',
+ ev:()=>{const x=ex(y=>y.clock);return x?lineS3(x,run.date.getFullYear()-1):''},
+ ask:()=>`บิลอโศก ${nRows(x=>x.clock)} แถวลงวันที่ปี ${run.date.getFullYear()-1} แต่เลขบิลเรียงต่อกับบิลวันนี้พอดี`,
+ opts:[{k:'fixyear',t:'กักไว้ แล้วแก้ปีให้ถูก เพราะเลขบิลยืนยันว่าเป็นของวันนี้',say:'ปีเพี้ยน แก้ให้ถูกแล้ว',min:15,q:'best',fb:'เลขบิลที่เรียงต่อเนื่องคือหลักฐานว่าเป็นของวันนี้ นาฬิกาเครื่องเพี้ยนแค่ปี'},
+  {k:'hold',t:'กักไว้ในถังกักกัน รอสาขายืนยันก่อน',say:'กักไว้ก่อน',min:5,q:'ok',fb:'ปลอดภัยและซื่อสัตย์ ยอดวันนี้ขาดไปนิด แต่มีป้ายบอก'},
+  {k:'asis',t:'ปล่อยตามวันที่ในไฟล์',say:'ปล่อยตามวันที่ในไฟล์',min:0,q:'bad',fb:'ยอดพวกนี้ไปโผล่เป็นยอดปีที่แล้ว ผิดทั้งสองปี'}]},
+newmenu:{st:'silver',who:'namer',title:'เมนูที่ระบบไม่รู้จัก',
+ ev:()=>{const x=ex(y=>y.sku==='STRAWBERRY');return x?lineS1(x):''},
+ ask:()=>`มี ${nRows(x=>x.sku==='STRAWBERRY')} แถวเป็น "ชานมสตรอว์เบอร์รี่" ซึ่งไม่มีในตารางชื่อเมนู แต่มีในไฟล์ราคาของสำนักงานใหญ่`,
+ opts:[{k:'map',t:'เพิ่มเมนูใหม่ในตาราง mapping แล้วประมวลผลซ้ำ',say:'เพิ่มเมนูใหม่ใน mapping',min:15,q:'best',fb:'เมนูใหม่มีราคาและต้นทุนในไฟล์สำนักงานใหญ่แล้ว แค่ต้องสอนระบบให้รู้จักชื่อ'},
+  {k:'milk',t:'จัดเป็นชานมไข่มุกไปก่อน ราคาใกล้กัน',say:'นับเป็นชานมไข่มุกไปก่อน',min:5,q:'bad',fb:'รายได้ถูก แต่ต้นทุนผิดและรายงานเมนูขายดีผิด ฝ่ายจัดซื้อจะสั่งวัตถุดิบผิด'},
+  {k:'drop',t:'ทิ้งแถวที่ไม่รู้จัก',say:'ทิ้งเมนูที่ไม่รู้จัก',min:0,q:'bad',fb:'ยอดเมนูใหม่หายทั้งหมด ทั้งที่เป็นวันเปิดตัว'}]},
+price:{st:'gate',who:'insp',title:'ไฟล์ราคาไม่มีบราวน์ชูการ์',
+ ev:()=>`menu_prices_${ymdOf(run.date)}.json: 9 เมนู (ควรมี 10)\nขาด: BROWN_SUGAR\nแถวที่หาราคาไม่เจอ: ${nRows(x=>x.sku==='BROWN_SUGAR'&&x.ok&&!x.dup&&!x.df)}`,
+ ask:()=>'ด่านตรวจ "ทุกเมนูมีราคา" ไม่ผ่าน ถ้าไม่มีต้นทุนก็คำนวณกำไรไม่ได้',
+ opts:[{k:'request',t:'กั้นไว้ แจ้งสำนักงานใหญ่ขอไฟล์ฉบับแก้ แล้วรันใหม่',say:'ขอไฟล์ราคาฉบับแก้',min:60,q:'best',fb:'ตัวเลขถูกทุกบาท แลกกับเวลา 1 ชั่วโมง ถ้ายังทัน 09:00 นี่คือทางที่ดีที่สุด'},
+  {k:'yesterday',t:'ใช้ราคาและต้นทุนของเมื่อวานไปก่อน ติดหมายเหตุไว้',say:'ใช้ต้นทุนเมื่อวาน ติดหมายเหตุ',min:10,q:'ok',fb:'ใกล้เคียงมากเพราะราคาไม่ค่อยเปลี่ยน และบอกผู้ใช้แล้ว เป็นทางสำรองที่ดีเมื่อเวลาไม่พอ'},
+  {k:'zero',t:'ใส่ต้นทุนเป็น 0 ไปก่อนให้รันผ่าน',say:'ต้นทุน 0 ไปก่อน',min:0,q:'bad',fb:'กำไรบราวน์ชูการ์เกินจริงทั้งก้อน โดยไม่มีใครรู้'}]},
+typo:{st:'gate',who:'insp',title:'บิลแก้วละ 450 บาท',
+ ev:()=>{const x=ex(y=>y.typo);return x?lineS3(x,null,x.price*10)+`\nราคาตั้ง ณ เวลานั้น: ${x.price} บาท`:''},
+ ask:()=>`${nRows(x=>x.typo&&!x.df)} บิลราคาสูงกว่าราคาตั้งเกือบ 10 เท่า`,
+ opts:[{k:'review',t:'แยกเป็นรายการรอตรวจ ส่งผู้จัดการสาขายืนยัน ยังไม่นับรวมยอด',say:'แยกไปกองรอตรวจ',min:10,q:'best',fb:'คนที่รู้ความจริงคือสาขา ระบบควรจับให้เห็น แล้วให้คนยืนยัน'},
+  {k:'div10',t:'หาร 10 ให้อัตโนมัติ น่าจะพิมพ์ 0 เกิน',say:'หาร 10 ให้',min:5,q:'ok',fb:'วันนี้ตัวเลขถูก แต่กฎนี้จะพังทันทีที่มีบิลราคาสูงจริง เช่นสั่งเหมา 10 แก้ว'},
+  {k:'asis',t:'นับตามที่บันทึก ลูกค้าจ่ายแล้ว',say:'นับตามที่บันทึก',min:0,q:'bad',fb:'รายได้พุ่งเกินจริง ลิ้นชักเงินสดจะไม่ตรงกับรายงาน'}]},
+crash:{st:'gold',who:'de',title:'ไฟดับตอนเขียนคลังทอง',
+ ev:()=>'ERROR connection lost while writing gold.fact_sales\nเขียนไปแล้วราว 40% ของแถววันนี้',
+ ask:()=>'ระบบกลับมาแล้ว แต่ในคลังทองมีข้อมูลวันนี้ค้างอยู่ครึ่งๆ กลางๆ',
+ opts:[{k:'rerun',t:'ลบข้อมูลวันนี้ในคลังทองก่อน แล้วเขียนใหม่ทั้งวัน',say:'ลบของวันนี้แล้วเขียนใหม่',min:10,q:'best',fb:'ลบแล้วเขียนใหม่ (idempotent) รันกี่รอบก็ได้ผลเท่าเดิม'},
+  {k:'append',t:'กดรันใหม่เลย',say:'รันใหม่ต่อท้าย',min:5,q:'bad',fb:'ส่วนที่เขียนไปแล้วถูกเขียนซ้ำ ยอดเกินจริง'},
+  {k:'leave',t:'ปล่อยไว้แค่นั้น พรุ่งนี้ค่อยเติม',say:'ปล่อยไว้ก่อน',min:0,q:'bad',fb:'รายงานมีแค่ราว 40% ของยอดจริง โดยไม่มีป้ายบอก'}]}};
+const ORDER=['late','empty','encoding','drift','dupfile','utc','duprows','clock','newmenu','price','typo','crash'];
+const BEST={late:'tag',empty:'tag',encoding:'decode',drift:'alias',dupfile:'skip',utc:'convert',duprows:'dedupe',clock:'fixyear',newmenu:'map',price:'request',typo:'review',crash:'rerun'};
+const NAIVE={late:'zero',empty:'zero',encoding:'drop',drift:'crash',dupfile:'load',utc:'asis',duprows:'keep',clock:'asis',newmenu:'drop',price:'zero',typo:'asis',crash:'append'};
+const optOf=(p,k)=>INC[p].opts.find(o=>o.k===k);
+const chOf=(src,sel)=>{const c={};for(const p of sel)c[p]=src[p];return c};
+const UPG=[
+{id:'fresh',for:['late','empty'],name:'เช็กความสด + ปริมาณไฟล์',at:'landing',cost:60,icon:'F',desc:'ไฟล์ไม่มาหรือว่าง ติดป้ายยังไม่ครบให้เอง แล้วเติมเมื่อไฟล์มา'},
+{id:'manifest',for:['dupfile'],name:'สมุดรับไฟล์ + checksum',at:'landing',cost:40,icon:'#',desc:'จดลายนิ้วมือทุกไฟล์ ไฟล์ซ้ำจะไม่ถูกโหลดอีก'},
+{id:'enc',for:['encoding'],name:'ตรวจ encoding อัตโนมัติ',at:'bronze',cost:50,icon:'ก',desc:'อ่าน UTF-8 ไม่ได้ ลอง TIS-620 ให้เองแล้วแจ้งเตือน'},
+{id:'alias',for:['drift'],name:'ตาราง alias + เช็กโครงสร้าง',at:'bronze',cost:60,icon:'⇄',desc:'รู้จักชื่อคอลัมน์หลายแบบ เตือนเมื่อโครงสร้างเปลี่ยน'},
+{id:'tz',for:['utc'],name:'ตัวอ่านเวลาที่รู้จักเขตเวลา',at:'silver',cost:50,icon:'+7',desc:'เวลาที่มี Z หรือ +00:00 แปลงเป็นเวลาไทยเอง'},
+{id:'dedupe',for:['duprows'],name:'ตัดซ้ำด้วย unique key',at:'silver',cost:50,icon:'≠',desc:'เลขบิลต้องไม่ซ้ำ แถวที่ซ้ำทุกช่องถูกตัดทิ้งเอง'},
+{id:'quar',for:['clock'],name:'กฎวันที่ + ถังกักกัน',at:'silver',cost:50,icon:'!',desc:'แถวที่วันที่ผิดถูกกัก และแก้ปีให้เองเมื่อเลขบิลยืนยันได้'},
+{id:'menu',for:['newmenu'],name:'ซิงก์เมนูจากไฟล์ราคา',at:'silver',cost:50,icon:'M',desc:'เมนูใหม่ที่มีในไฟล์ราคาถูกเพิ่มใน mapping เอง'},
+{id:'pricechk',for:['price'],name:'ด่านราคาครบ + ทวงไฟล์อัตโนมัติ',at:'gate',cost:70,icon:'P',desc:'เจอเมนูไม่มีราคา กั้นไว้แล้วส่งอีเมลขอไฟล์แก้เอง เร็วกว่าทำมือครึ่งหนึ่ง'},
+{id:'exc',for:['typo'],name:'รายงานราคาผิดปกติ',at:'gate',cost:50,icon:'฿',desc:'บิลที่ราคาต่างจากราคาตั้งเกิน 30% ไปกองรอตรวจเอง'},
+{id:'idem',for:['crash'],name:'retry + เขียนแบบ idempotent',at:'gold',cost:60,icon:'↻',desc:'ล่มกลางทาง ลบของวันนั้นแล้วเขียนใหม่ให้เอง ไม่มีวันซ้ำ'}];
+const UPGFOR={};UPG.forEach(u=>u.for.forEach(p=>UPGFOR[p]=u));
+const autoMin=p=>p==='price'?30:2;
+const CAMPAIGN=[
+{probs:['duprows'],brief:'วันแรกของคุณ ระบบเก่ายังทำงานอยู่ แต่ไม่มีใครดูแลมาสักพัก ถ้ามีอะไรผิดปกติ การ์ดจะเด้งขึ้นให้คุณตัดสินใจ'},
+{probs:['utc','duprows'],brief:'วันเสาร์ ลูกค้าเดลิเวอรี่เยอะ และแอปเพิ่งอัปเดตระบบเมื่อคืน'},
+{probs:['encoding','typo','duprows'],brief:'วันอาทิตย์ สาขาสยามเพิ่งย้ายไปใช้เครื่อง POS มือสองที่ซื้อมาจากร้านอื่น ส่วนอโศกมีพนักงานใหม่'},
+{probs:['late','clock','utc'],brief:'วันจันทร์ ฝนตกทั้งคืน ไฟกระพริบหลายรอบ หลายระบบอาจช้า'},
+{probs:['drift','newmenu','duprows'],brief:'วันอังคาร สยามเปิดตัวเมนูใหม่ และทีมไอทีของตู้กดเข้ามาอัปเดตอะไรบางอย่างเมื่อคืน'},
+{probs:['price','dupfile','empty','typo'],brief:'วันพุธ สำนักงานใหญ่ปรับราคาบางเมนู ทุกระบบส่งไฟล์กันวุ่น'},
+{probs:['crash','price','encoding','drift','late','utc'],brief:'วันพฤหัส ผู้บริหารจะใช้ตัวเลขเมื่อวานประชุมสรุปเดือน ห้ามพลาด และพยากรณ์ว่ามีพายุ'}];
+
+/* ---------------- เครื่องจำลอง (กฎเดียวกับ pipeline.py) ---------------- */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function poisson(r,l){if(l<=0)return 0;const L=Math.exp(-l);let k=0,p=1;do{k++;p*=r()}while(p>L);return k-1}
+function pickW(r,w){let t=0;for(const k in w)t+=w[k];let x=r()*t;for(const k in w){x-=w[k];if(x<=0)return k}return 'MILK_TEA'}
+function genDay(seed,sel){
+  const r=rng(seed),out=[];
+  for(const s of SH){let seq=0;
+    for(let h=0;h<24;h++){const n=poisson(r,BASE[s.id]*HR[s.id][h]);const ms=[];
+      for(let i=0;i<n;i++)ms.push(h*60+Math.floor(r()*60));ms.sort((a,b)=>a-b);
+      for(const m of ms){seq++;let sku=pickW(r,WT[s.id]);
+        if(sel.has('newmenu')&&s.id==='S1'&&r()<.12)sku='STRAWBERRY';
+        const [lp,cost]=MENU[sku];let price=lp*(m>=840&&m<960?.8:1);if(r()<.05)price=Math.round(price*90)/100;
+        out.push({ch:s.id,seq,m,sec:Math.floor(r()*60),sku,qty:1+Math.floor(r()*(s.id==='S2'?5:s.id==='S4'?2:3)),price,cost,ok:r()>=.02});}}}
+  return out;
+}
+function makeRaw(orders,sel,r){
+  const rows=[];
+  for(const o of orders){const x={...o};
+    if(sel.has('clock')&&o.ch==='S3'&&r()<.05)x.clock=true;
+    if(sel.has('typo')&&o.ch==='S3'&&o.ok&&r()<.03)x.typo=true;
+    rows.push(x);
+    if(sel.has('duprows')&&o.ch==='S1'&&r()<.06)rows.push({...x,dup:true});}
+  const ensure=(flag,f,mk)=>{if(!rows.some(y=>y[flag])){rows.filter(f).slice(5,7).forEach(mk)}};
+  if(sel.has('clock'))ensure('clock',y=>y.ch==='S3',y=>{y.clock=true});
+  if(sel.has('typo'))ensure('typo',y=>y.ch==='S3'&&y.ok,y=>{y.typo=true});
+  if(sel.has('duprows'))ensure('dup',y=>y.ch==='S1'&&y.ok,y=>rows.push({...y,dup:true}));
+  if(sel.has('dupfile'))for(const x of rows.filter(y=>y.ch==='S3'&&!y.dup))rows.push({...x,df:true});
+  return rows;
+}
+const blank=()=>({rev:0,gp:0,cups:0,hourly:Array(24).fill(0),ch:{S1:0,S2:0,S3:0,S4:0}});
+function add(o,qty,price,cost,m,ch){o.rev+=qty*price;o.gp+=qty*(price-cost);o.cups+=qty;o.hourly[Math.floor(m/60)]+=qty*price;o.ch[ch]+=qty*price}
+const delivered=(id,sel)=>!(sel.has('late')&&id==='S2')&&!(sel.has('empty')&&id==='S4');
+function truthOf(orders){const o=blank();for(const x of orders)if(x.ok)add(o,x.qty,x.price,x.cost,x.m,x.ch);return o}
+
+/* ผลลัพธ์ของวันจาก "ทางที่เลือก" ของทุกปัญหา */
+function computePlay(rows,sel,ch){
+  const o=blank();o.flagVal=0;o.flagGp=0;o.flagMiss=[];o.approx=sel.has('price')&&ch.price==='yesterday';
+  if(sel.has('drift')&&ch.drift==='crash'){o.crash=true;return o}
+  const h=k=>sel.has(k);
+  const miss={S1:h('encoding')&&(ch.encoding==='drop'||ch.encoding==='tag'),S2:h('late')&&ch.late!=='wait',S3:h('dupfile')&&ch.dupfile==='dropboth',S4:(h('empty')&&ch.empty!=='resend')||(h('drift')&&ch.drift==='skip')};
+  const flagged={S1:h('encoding')&&ch.encoding==='tag',S2:h('late')&&ch.late==='tag',S3:h('dupfile')&&ch.dupfile==='dropboth',S4:(h('empty')&&ch.empty==='tag')||(h('drift')&&ch.drift==='skip')};
+  for(const id of ['S1','S2','S3','S4'])if(miss[id]&&flagged[id])o.flagMiss.push(id);
+  const dupB=new Set(rows.filter(x=>x.dup).map(x=>x.ch+'-'+x.seq));
+  const L=[];
+  for(const x of rows){
+    const real=!x.dup&&!x.df&&x.ok,tv=real?x.qty*x.price:0,tg=real?x.qty*(x.price-x.cost):0;
+    if(miss[x.ch]){if(flagged[x.ch]){o.flagVal+=tv;o.flagGp+=tg}continue}
+    if(x.df){if(ch.dupfile==='load'&&x.ok)L.push([x,x.qty,x.price,x.cost,x.m]);continue}
+    if(x.dup){if(ch.duprows==='keep'&&x.ok)L.push([x,x.qty,x.price,x.cost,x.m]);continue}
+    if(h('duprows')&&ch.duprows==='dropall'&&dupB.has(x.ch+'-'+x.seq))continue;
+    if(!x.ok)continue;
+    if(x.clock){if(ch.clock==='hold'){o.flagVal+=tv;o.flagGp+=tg;continue}if(ch.clock!=='fixyear')continue}
+    let q=x.qty,p=x.price,c=x.cost,m=x.m;
+    if(x.sku==='STRAWBERRY'){if(ch.newmenu==='drop')continue;if(ch.newmenu==='milk')c=MENU.MILK_TEA[1]}
+    if(x.ch==='S2'&&h('utc')&&ch.utc==='asis'){m-=420;if(m<0)continue}
+    if(x.typo){if(ch.typo==='review'){o.flagVal+=tv;o.flagGp+=tg;continue}if(ch.typo==='asis')p=x.price*10}
+    if(h('price')&&x.sku==='BROWN_SUGAR'){if(ch.price==='zero')c=0;else if(ch.price==='yesterday')c=Math.round(x.cost*98.5)/100}
+    if(x.ch==='S4'&&h('drift')&&ch.drift==='qty1')q=1;
+    L.push([x,q,p,c,m]);
+  }
+  let list=L;if(h('crash')){const k=Math.floor(L.length*.4);if(ch.crash==='append')list=L.concat(L.slice(0,k));else if(ch.crash==='leave')list=L.slice(0,k)}
+  for(const [x,q,p,c,m] of list)add(o,q,p,c,m,x.ch);
+  return o;
+}
+const OVH=10;
+function timeFor(sel,ch,auto,ovh){let t=375;for(const p of ORDER){if(!sel.has(p))continue;const k=ch[p];if(k==='crash')continue;if(auto&&auto.has(p)){t+=autoMin(p);continue}if(ovh)t+=OVH;const o=optOf(p,k);if(!o)continue;t=o.until?Math.max(t+5,o.until):t+o.min}return t}
+function checksFor(rows,sel){
+  let bronze=0,dups=0,quar=0,exc=0;
+  for(const x of rows){if(!delivered(x.ch,sel)||x.df)continue;bronze++;if(x.dup){dups++;continue}if(x.clock||x.sku==='STRAWBERRY'){quar++;continue}if(x.typo&&x.ok)exc++}
+  const silver=bronze-dups-quar,missing=SH.filter(s=>!delivered(s.id,sel)).map(s=>s.short);
+  const C=[];const c=(label,st,obs)=>C.push({label,st,obs});
+  c('ไฟล์มาครบทุกช่องทาง',missing.length?'WARN':'PASS',missing.length?'ยังไม่ได้: '+missing.join(', '):'4/4');
+  c('อ่านภาษาไทยได้',sel.has('encoding')?'WARN':'PASS',sel.has('encoding')?'ไม่ใช่ UTF-8':'UTF-8');
+  c('โครงสร้างคอลัมน์',sel.has('drift')?'WARN':'PASS',sel.has('drift')?'quantity แทน qty':'ตรงตามเดิม');
+  c('ไม่โหลดไฟล์ซ้ำ',sel.has('dupfile')?'WARN':'PASS',sel.has('dupfile')?'checksum ซ้ำ 1 ไฟล์':'ไม่มีไฟล์ซ้ำ');
+  c('เขตเวลา',sel.has('utc')?'WARN':'PASS',sel.has('utc')?'พบเวลา UTC':'เวลาไทย');
+  c('นับแถวครบ (ดิบ = สะอาด+ซ้ำ+กัก)','PASS',`${bronze} = ${silver}+${dups}+${quar}`);
+  c('เลขบิลไม่ซ้ำ',dups?'WARN':'PASS',dups?`ซ้ำ ${dups} แถว`:'0 ซ้ำ');
+  c('ช่องสำคัญไม่ว่าง','PASS','0 ช่องว่าง');
+  c('อัตรากักกัน ≤ 2%',bronze&&quar/bronze>.02?'WARN':'PASS',bronze?(quar/bronze*100).toFixed(1)+'%':'-');
+  c('ทุกเมนูมีราคา',sel.has('price')?'FAIL':'PASS',sel.has('price')?'ขาด BROWN_SUGAR':'ครบทุกเมนู');
+  c('ราคาผิดปกติ ≤ 1%',exc>Math.max(3,silver*.01)?'WARN':'PASS',exc+' บิล');
+  c('ปริมาณปกติ',sel.has('empty')?'WARN':'PASS',sel.has('empty')?'ตู้กด 0 แถว':'ปกติ');
+  return C;
+}
+function scoreOf(r){
+  const o=r.res,tr=r.tr,expRev=tr.rev-o.flagVal,expGp=tr.gp-o.flagGp;
+  const silent=Math.max(Math.abs(o.rev-expRev)/tr.rev,Math.abs(o.gp-expGp)/tr.gp)*100;
+  const flagShare=o.flagVal/tr.rev*100,late=Math.max(0,r.pub-540);
+  const acc=silent<.5?40:Math.max(0,40-silent*4),onTime=Math.max(0,20-late/6),comp=Math.max(0,15-flagShare*.6);
+  const credits=Math.round(15+acc*.75+onTime*.75+comp*.5);
+  const trustNow=Math.round((silent<.5?((o.flagMiss.length||flagShare>0||o.approx)?3:4):0)-Math.min(12,late/8));
+  const trustLater=silent<.5?0:-Math.round(Math.min(25,4+silent*1.5));
+  return {silent,flagShare,late,credits,trustNow,trustLater};
+}
+
+/* ---------------- canvas ---------------- */
+const cv=$('#cv'),ctx=cv.getContext('2d'),box=$('#box');const WW=360,WH=640;
+function fit(){const w=box.clientWidth,h=box.clientHeight,d=window.devicePixelRatio||1;cv.width=Math.max(1,Math.round(w*d));cv.height=Math.max(1,Math.round(h*d));ctx.setTransform(w/WW*d,0,0,w/WW*d,0,0)}
+const ro=new ResizeObserver(fit);ro.observe(box);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const F=(w,s)=>`${w} ${s}px Mitr, "IBM Plex Sans Thai", sans-serif`;
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
+function circ(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,7)}
+function ln(pts,col,w,dash,off){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineJoin='round';ctx.lineCap='round';if(dash){ctx.setLineDash(dash);ctx.lineDashOffset=off||0}ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();ctx.restore()}
+function plate(t,x,y,align,bg,fg){ctx.font=F(500,11);const w=ctx.measureText(t).width+12;const lx=align==='l'?x:align==='r'?x-w:x-w/2;ctx.fillStyle=bg||'rgba(255,255,255,.9)';rr(lx,y-9,w,18,6);ctx.fill();ctx.fillStyle=fg||'#3b2a1d';ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillText(t,lx+6,y+.5);ctx.textBaseline='alphabetic'}
+
+const LOC={dock:[24,132,312,34],bronze:[34,204,116,66],silver:[80,320,200,62],gold:[53,510,140,62],tray:[206,512,32,26],board:[252,474,100,56],desk:[262,236,52,18]};
+const SLOT={S1:40,S2:110,S3:180,S4:250,HQ:322};
+const PATH={A:[[180,149],[180,236],[150,236],[132,236]],B:[[118,262],[118,294],[150,294],[150,350],[210,350]],shred:[[84,350],[50,350]],bin:[[276,350],[310,350]],toGate:[[210,382],[210,440]],toGold:[[210,490],[170,490],[170,536]],toTray:[[210,490],[222,490],[222,524]]};
+const cp=a=>a.map(p=>[...p]);
+const STAND={landing:[300,176],bronze:[166,262],silver:[296,396],gate:[292,470],gold:[228,594]};
+const ALERT={landing:[180,124],bronze:[92,196],silver:[180,312],gate:[210,418],gold:[124,500]};
+const STNAME={landing:'ท่ารับไฟล์',bronze:'คลังดิบ',silver:'ห้องล้าง',gate:'ด่านตรวจ',gold:'คลังทอง'};
+const DEVPOS={landing:[[36,182],[54,182]],bronze:[[142,212],[142,228]],silver:[[92,334],[108,334],[124,334],[140,334]],gate:[[288,426],[304,426]],gold:[[184,524]]};
+
+/* ---------------- สถานะ ---------------- */
+let T=0,wall=0,Q=[],RQ=[],ents=[],dots=[],fx=[],held=[],crates=[],lamps=Array(12).fill(0),gateOpen=true,alarmUntil=0,alertAt=null,paused=false,running=false,deBusy=false;
+let app='play',mode='de',speed=1,clockOff=0,clockFixed=null,boardTag='',binN=0,shredN=0,trayN=0,coinV=0,homeT=0;
+let cnt={b:0,q:0,d:0,g:0,shown:null,files:0};
+let CUR=new Set(['price','duprows','utc']);
+const KEY='mookmook-de-v1';
+const G0=()=>({started:false,day:0,credits:60,trust:70,owned:[],seen:{},hist:[],pend:null,tries:0});
+let G=G0();try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s.day==='number')G=Object.assign(G0(),s)}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
+const owned=p=>!!UPGFOR[p]&&G.owned.includes(UPGFOR[p].id);
+const pol=()=>run?run.policy:(app==='play'?'ask':(mode==='de'?'de':'naive'));
+const gsp=()=>running?speed:1;
+const at=(t,f)=>Q.push({t,f});
+const later=(s,f)=>RQ.push({t:wall+s/gsp(),f});
+function say(e,text,dur,col){e.say={text,until:wall+(dur||2.6)/gsp(),col:col||'#3b2a1d'}}
+const txt=(x,y,text,col,life)=>fx.push({type:'text',x,y,text,col:col||'#3b2a1d',t0:wall,life:(life||1.6)/gsp()});
+const boom=(x,y)=>fx.push({type:'boom',x,y,t0:wall,life:1.2/gsp()});
+const puff=(x,y)=>fx.push({type:'puff',x,y,t0:wall,life:.9/gsp()});
+function mkPerson(o){const e={x:0,y:0,path:[],sp:30,face:1,...o};ents.push(e);return e}
+let crew={};
+function setupCrew(){
+  ents=[];crew={};
+  for(const s of SH)crew[s.id]=mkPerson({kind:'courier',x:s.x,y:114,home:[s.x,114],shirt:s.col,hat:'helmet',hatCol:'#fff'});
+  crew.HQ=mkPerson({kind:'courier',x:322,y:114,home:[322,114],shirt:'#5d6b7a',hat:'cap',hatCol:'#2f3a46'});
+  crew.loader=mkPerson({kind:'worker',x:62,y:250,shirt:'#b4612d',hat:'hard',hatCol:'#ffcc33'});
+  crew.timer=mkPerson({kind:'worker',x:106,y:372,shirt:'#4b7fb5',hat:'cap',hatCol:'#1f4d7a',tool:'clock'});
+  crew.namer=mkPerson({kind:'worker',x:180,y:374,shirt:'#9a5fc1',hat:'beanie',hatCol:'#5e2f86'});
+  crew.magnet=mkPerson({kind:'worker',x:250,y:372,shirt:'#d94f64',hat:'cap',hatCol:'#8f2236',tool:'magnet'});
+  crew.robot=mkPerson({kind:'robot',x:180,y:372});
+  crew.insp=mkPerson({kind:'worker',x:126,y:458,shirt:'#2f8f5b',hat:'cap',hatCol:'#185c37',tool:'mag'});
+  crew.de=mkPerson({kind:'de',x:288,y:272,home:[288,272],shirt:'#2b1b10',hat:'hood',hatCol:'#2b1b10',tool:'laptop'});
+  crew.mgr=mkPerson({kind:'mgr',x:302,y:606,shirt:'#f4f1ea',hat:'none',tie:'#c0392b'});
+}
+setupCrew();
+function walk(e,pts,onEnd,sp){e.path=cp(pts);e.onEnd=onEnd;if(sp)e.sp=sp}
+function stepMove(e,dt){if(!e.path||!e.path.length)return;const [tx,ty]=e.path[0];const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy),v=(e.sp||30)*dt;if(Math.abs(dx)>.5)e.face=Math.sign(dx);if(d<=v){e.x=tx;e.y=ty;e.path.shift();if(!e.path.length&&e.onEnd){const f=e.onEnd;e.onEnd=null;f()}}else{e.x+=dx/d*v;e.y+=dy/d*v}}
+
+/* ---------- วาดตัวละคร ---------- */
+function person(e,t){
+  const moving=e.path&&e.path.length,sw=moving?Math.sin(t*12)*3:0,bob=moving?Math.abs(Math.sin(t*12))*1.4:(RM?0:Math.sin(t*2+e.x)*.5);
+  ctx.save();ctx.translate(e.x,e.y-bob);
+  ctx.fillStyle='rgba(70,45,20,.2)';ctx.beginPath();ctx.ellipse(0,13+bob,9,3,0,0,7);ctx.fill();
+  if(e.kind==='robot'){ctx.fillStyle='#8e9aa6';rr(-9,-6,18,16,3);ctx.fill();ctx.fillStyle='#b9c3cc';rr(-10,-22,20,15,4);ctx.fill();ctx.fillStyle='#22313d';rr(-7,-19,14,9,2);ctx.fill();ctx.fillStyle='#7ff0c4';ctx.fillRect(-5,-16,3,3);ctx.fillRect(2,-16,3,3);ln([[0,-22],[0,-27]],'#8e9aa6',2);circ(0,-28,2);ctx.fillStyle='#e2445c';ctx.fill();ctx.restore();return}
+  ctx.strokeStyle='#4a3a30';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-3,6);ctx.lineTo(-3+sw*.6,12);ctx.moveTo(3,6);ctx.lineTo(3-sw*.6,12);ctx.stroke();
+  if(e.hat==='hood'){ctx.fillStyle=e.hatCol;circ(0,-10,9.5);ctx.fill()}
+  ctx.fillStyle=e.shirt;rr(-7,-4,14,12,5);ctx.fill();
+  if(e.kind==='mgr'){ctx.strokeStyle='#d6cfc2';ctx.lineWidth=1;rr(-7,-4,14,12,5);ctx.stroke();ctx.fillStyle=e.tie;ctx.beginPath();ctx.moveTo(0,-4);ctx.lineTo(2,2);ctx.lineTo(0,6);ctx.lineTo(-2,2);ctx.fill()}
+  ctx.strokeStyle=e.kind==='mgr'?'#d6cfc2':e.shirt;ctx.lineWidth=3.2;ctx.beginPath();
+  if(e.carry){ctx.moveTo(-6,0);ctx.lineTo(-5,-3);ctx.moveTo(6,0);ctx.lineTo(5,-3)}else{ctx.moveTo(-7,0);ctx.lineTo(-9,5+sw*.4);ctx.moveTo(7,0);ctx.lineTo(9,5-sw*.4)}ctx.stroke();
+  ctx.fillStyle='#f2c7a0';circ(0,-10,7.5);ctx.fill();
+  ctx.fillStyle='#2b1b10';
+  if(e.sleep){ctx.fillRect(-4,-10,3,1.2);ctx.fillRect(1,-10,3,1.2)}else{circ(-2.6,-10,1.15);ctx.fill();circ(2.6,-10,1.15);ctx.fill()}
+  ctx.fillStyle='rgba(235,110,100,.45)';circ(-4.7,-7.4,1.5);ctx.fill();circ(4.7,-7.4,1.5);ctx.fill();
+  ctx.strokeStyle='#2b1b10';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,-7.6,1.6,.2,2.9);ctx.stroke();
+  ctx.fillStyle=e.hatCol;
+  if(e.hat==='cap'){ctx.beginPath();ctx.arc(0,-12,7.6,Math.PI,0);ctx.fill();ctx.fillRect(e.face>0?0:-10,-13,10,2.4)}
+  else if(e.hat==='hard'){ctx.beginPath();ctx.arc(0,-12,8,Math.PI,0);ctx.fill();ctx.fillRect(-9.5,-13,19,2.6)}
+  else if(e.hat==='beanie'){ctx.beginPath();ctx.arc(0,-12,7.8,Math.PI,0);ctx.fill();circ(0,-20,2.4);ctx.fill()}
+  else if(e.hat==='helmet'){ctx.beginPath();ctx.arc(0,-11.5,8.4,Math.PI*1.05,-.05);ctx.fill();ctx.fillStyle='rgba(30,40,50,.35)';ctx.fillRect(-6,-13,12,2)}
+  else if(e.kind==='mgr'){ctx.fillStyle='#3b2a1d';ctx.beginPath();ctx.arc(0,-12,7.6,Math.PI,0);ctx.fill()}
+  if(e.carry){ctx.fillStyle=e.carry.col;rr(-9,-7,18,12,2);ctx.fill();ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(-9,-2,18,2);if(e.carry.empty){ctx.fillStyle='#fff';rr(-6,-5,12,8,1);ctx.fill()}}
+  if(e.tool==='mag'){ctx.strokeStyle='#3b2a1d';ctx.lineWidth=2;circ(11,-2,4);ctx.stroke();ln([[14,1],[18,5]],'#3b2a1d',2.4)}
+  if(e.tool==='magnet'){ln([[9,-4],[9,4],[15,4],[15,-4]],'#c0392b',3);ctx.fillStyle='#ddd';ctx.fillRect(7.5,-6,3,3);ctx.fillRect(13.5,-6,3,3)}
+  if(e.tool==='clock'){ctx.fillStyle='#fff';circ(11,0,4.2);ctx.fill();ctx.strokeStyle='#1f4d7a';ctx.lineWidth=1.2;ctx.stroke();ln([[11,0],[11,-2.6]],'#1f4d7a',1);ln([[11,0],[13,0]],'#1f4d7a',1)}
+  if(e.tool==='laptop'&&!moving){ctx.fillStyle='#c9d1d9';rr(-8,1,16,8,1.5);ctx.fill();ctx.fillStyle='#57c7ff';ctx.fillRect(-6,2.5,12,4.5)}
+  ctx.restore();
+  if(e.sleep&&!RM){ctx.font=F(600,10);ctx.fillStyle='#6b4fb8';ctx.fillText('z',e.x+9,e.y-22-(t*8%8));ctx.fillText('Z',e.x+14,e.y-30-(t*6%6))}
+  if(e.kind==='de'){ctx.font=F(600,9);ctx.fillStyle='#2b1b10';ctx.textAlign='center';ctx.fillText('คุณ',e.x,e.y+24);ctx.textAlign='left'}
+}
+function bubbleDraw(e){
+  if(!e.say||wall>e.say.until)return;ctx.font=F(500,11);
+  const words=e.say.text.split(' '),lines=[];let cur='';
+  for(const w of words){const tst=cur?cur+' '+w:w;if(ctx.measureText(tst).width>150&&cur){lines.push(cur);cur=w}else cur=tst}lines.push(cur);
+  const w=Math.max(...lines.map(l=>ctx.measureText(l).width))+14,h=lines.length*14+8;
+  const bx=Math.min(Math.max(e.x-w/2,4),WW-w-4);let by=e.y-30-h;if(by<4)by=e.y+18;
+  ctx.fillStyle='#fffdf8';ctx.strokeStyle=e.say.col;ctx.lineWidth=1.5;rr(bx,by,w,h,8);ctx.fill();ctx.stroke();
+  if(by<e.y){ctx.beginPath();ctx.moveTo(e.x-4,by+h);ctx.lineTo(e.x,by+h+6);ctx.lineTo(e.x+4,by+h);ctx.fill()}
+  ctx.fillStyle=e.say.col;ctx.textBaseline='top';ctx.textAlign='left';lines.forEach((l,i)=>ctx.fillText(l,bx+7,by+5+i*14));ctx.textBaseline='alphabetic';
+}
+
+/* ---------- วาดฉาก ---------- */
+function shop(s){
+  const x=s.x,y=58;ctx.fillStyle='rgba(70,45,20,.16)';rr(x-25,y-20,54,48,6);ctx.fill();
+  if(s.id==='S4'){ctx.fillStyle='#fff7e8';rr(x-16,y-24,32,46,5);ctx.fill();ctx.fillStyle=s.col;rr(x-16,y-24,32,10,5);ctx.fill();ctx.fillStyle='#bfe6ff';rr(x-11,y-10,22,16,2);ctx.fill();for(let i=0;i<3;i++){ctx.fillStyle=['#e4572e','#7a4a2a','#6fbf73'][i];circ(x-6+i*6,y-2,2.4);ctx.fill()}ctx.fillStyle='#3b2a1d';ctx.fillRect(x-8,y+10,16,4)}
+  else{ctx.fillStyle='#fffaf1';rr(x-24,y-18,48,40,5);ctx.fill();for(let i=0;i<6;i++){ctx.fillStyle=i%2?'#fff':s.col;ctx.fillRect(x-24+i*8,y-24,8,10)}ctx.fillStyle=s.col;ctx.beginPath();for(let i=0;i<6;i++){ctx.moveTo(x-16+i*8,y-14);ctx.arc(x-20+i*8,y-14,4,0,Math.PI)}ctx.fill();
+    ctx.fillStyle='#8b5a3c';rr(x-6,y+4,12,18,2);ctx.fill();ctx.fillStyle='#bfe6ff';rr(x-20,y-4,10,10,2);ctx.fill();rr(x+10,y-4,10,10,2);ctx.fill();
+    if(s.id==='S2'){ctx.fillStyle='#2b1b10';rr(x+11,y-6,8,13,2);ctx.fill();ctx.fillStyle='#7ff0c4';ctx.fillRect(x+12.5,y-4,5,8)}}
+  plate(s.short,x,y+31,'c',s.col,'#fff');
+}
+function hq(){const x=322,y=56;ctx.fillStyle='rgba(70,45,20,.16)';rr(x-23,y-22,50,52,4);ctx.fill();ctx.fillStyle='#d9dee4';rr(x-24,y-28,48,54,4);ctx.fill();ctx.fillStyle='#9fb3c8';for(let r=0;r<3;r++)for(let c=0;c<3;c++)ctx.fillRect(x-17+c*13,y-21+r*13,8,8);plate('สนญ. ราคา',x,y+33,'c','#5d6b7a','#fff')}
+function room(k,floor,edge){const [x,y,w,h]=LOC[k];ctx.fillStyle='rgba(70,45,20,.14)';rr(x+3,y+4,w,h,10);ctx.fill();ctx.fillStyle=floor;rr(x,y,w,h,10);ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=2;ctx.stroke()}
+function drawScene(t){
+  ctx.fillStyle='#efe3cc';ctx.fillRect(0,0,WW,WH);
+  ctx.strokeStyle='rgba(120,85,45,.07)';ctx.lineWidth=1;for(let x=0;x<=WW;x+=24){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,WH);ctx.stroke()}for(let y=0;y<=WH;y+=24){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(WW,y);ctx.stroke()}
+  ctx.fillStyle='#ddcbaa';ctx.fillRect(0,100,WW,26);ln([[0,113],[WW,113]],'#fff7e6',2,[10,8]);
+  for(const [x,y] of [[338,226],[20,300],[340,420],[22,600],[214,610]]){ctx.fillStyle='rgba(70,45,20,.16)';circ(x+2,y+3,10);ctx.fill();ctx.fillStyle='#7fae62';circ(x,y,10);ctx.fill();ctx.fillStyle='#98c47a';circ(x-3,y-3,5);ctx.fill()}
+  SH.forEach(shop);hq();
+  const off=RM?0:-t*18;
+  const belt=p=>{ln(p,'#8a7663',11);ln(p,'#b8a690',7,[3,6],off)};
+  belt(PATH.A);belt(PATH.B);belt([[210,350],...PATH.toGate,[210,446],...PATH.toGold]);belt([[150,350],...PATH.shred]);belt([[210,350],...PATH.bin]);belt([[210,490],...PATH.toTray]);
+  const [dx,dy,dw,dh]=LOC.dock;ctx.fillStyle='#c4ab86';rr(dx,dy,dw,dh,6);ctx.fill();ctx.strokeStyle='#a68b66';ctx.lineWidth=1;for(let x=dx+12;x<dx+dw;x+=16){ctx.beginPath();ctx.moveTo(x,dy+2);ctx.lineTo(x,dy+dh-2);ctx.stroke()}
+  plate('ท่ารับไฟล์ · Landing',290,182,'c');
+  room('bronze','#e2a77a','#b4703f');plate('คลังดิบ · Bronze',40,216,'l','#8a4c22','#fff');
+  for(let i=0;i<Math.min(cnt.files||0,8);i++){const cx=92+(i%4)*12,cy=258-Math.floor(i/4)*10;ctx.fillStyle=['#c2783f','#a8622f'][i%2];rr(cx,cy-8,11,9,1.5);ctx.fill()}
+  room('silver','#d5dee6','#8fa3b5');plate('ห้องล้าง · Silver',274,333,'r','#4f6477','#fff');
+  ctx.fillStyle='#6b6f76';rr(28,338,26,26,4);ctx.fill();ctx.fillStyle='#3d4046';for(let i=0;i<4;i++)ctx.fillRect(32+i*5,343,2.5,16);plate('ตัดซ้ำ '+shredN,41,376,'c');
+  ctx.fillStyle='#e2445c';rr(310,336,28,30,5);ctx.fill();ctx.fillStyle='#b72f45';ctx.fillRect(308,334,32,6);plate('กักไว้ '+binN,324,378,'c','#e2445c','#fff');
+  const de=pol()!=='naive';
+  if(de){ctx.fillStyle='#55606b';rr(146,436,8,22,2);ctx.fill();rr(266,436,8,22,2);ctx.fill();
+    if(!gateOpen){ctx.fillStyle=(wall<alarmUntil&&Math.floor(wall*6)%2)?'#e2445c':'#f2c14e';rr(154,443,112,6,2);ctx.fill();ctx.fillStyle='#2b1b10';for(let i=0;i<3;i++)ctx.fillRect(176+i*36,443,9,6)}
+    lamps.forEach((v,i)=>{ctx.fillStyle=v===0?'#cfc6b8':v===1?'#2f9a5c':v===2?'#e09a12':'#e2445c';circ(159+i*9.3,430,3.4);ctx.fill()});
+    plate('ด่านตรวจ',318,446,'c','#2f8f5b','#fff');
+    if(wall<alarmUntil){ctx.fillStyle=`rgba(226,68,92,${.12+.1*Math.sin(wall*20)})`;ctx.fillRect(0,400,WW,90)}}
+  else plate('ไม่มีด่านตรวจ',318,446,'c','#9b8f80','#fff');
+  room('gold','#f5cf6b','#c99a2a');plate('คลังทอง · Gold',60,524,'l','#9a6d00','#fff');
+  ctx.font=F(600,15);ctx.fillStyle='#5a3d00';ctx.textAlign='left';ctx.fillText(fmt(cnt.g),62,560);
+  const coins=Math.min(35,Math.floor(coinV/1500));for(let i=0;i<coins;i++){const cx=180-(i%6)*6.5,cy=560-Math.floor(i/6)*5;ctx.fillStyle='#d79f14';ctx.beginPath();ctx.ellipse(cx,cy,4,2.2,0,0,7);ctx.fill();ctx.fillStyle='#ffe08a';ctx.beginPath();ctx.ellipse(cx,cy-1,4,2.2,0,0,7);ctx.fill()}
+  const [tx,ty,tw,th]=LOC.tray;ctx.fillStyle='#fff';rr(tx,ty,tw,th,4);ctx.fill();ctx.strokeStyle='#e2445c';ctx.lineWidth=1.5;ctx.stroke();plate('รอตรวจ '+trayN,226,554,'c');
+  const [bx,by,bw,bh]=LOC.board;ctx.fillStyle='#55606b';ctx.fillRect(bx+bw/2-2,by+bh,4,10);ctx.fillStyle='#22313d';rr(bx,by,bw,bh,6);ctx.fill();
+  ctx.font=F(500,10);ctx.fillStyle='#9fd8ff';ctx.textAlign='center';ctx.fillText('ยอดขายเมื่อวาน',bx+bw/2,by+15);
+  ctx.font=F(600,15);ctx.fillStyle='#fff';ctx.fillText(cnt.shown==null?'—':fmt(cnt.shown),bx+bw/2,by+34);
+  if(boardTag){let fs=10;ctx.font=F(500,fs);while(fs>7&&ctx.measureText(boardTag.t).width>bw-8){fs-=.5;ctx.font=F(500,fs)}ctx.fillStyle=boardTag.c;ctx.fillText(boardTag.t,bx+bw/2,by+50)}ctx.textAlign='left';
+  plate('จอผู้จัดการ',302,546,'c');
+  const [kx,ky,kw,kh]=LOC.desk;ctx.fillStyle='#9a7350';rr(kx,ky,kw,kh,3);ctx.fill();
+  if(de){ctx.fillStyle='#c9d1d9';rr(kx+16,ky+3,20,11,2);ctx.fill();ctx.fillStyle='#57c7ff';ctx.fillRect(kx+18,ky+5,16,7);plate('โต๊ะ DE',288,302,'c','#2b1b10','#fff')}
+  else plate('ไม่มี DE',288,302,'c','#9b8f80','#fff');
+  if(app==='play'){const used={};for(const id of G.owned){const u=UPG.find(v=>v.id===id);if(!u)continue;const i=used[u.at]=(used[u.at]||0);used[u.at]++;const pos=DEVPOS[u.at][i];if(!pos)continue;ctx.fillStyle='#2b1b10';rr(pos[0]-7,pos[1]-7,14,14,3);ctx.fill();ctx.fillStyle='#fff';ctx.font=F(500,8.5);ctx.textAlign='center';ctx.fillText(u.icon,pos[0],pos[1]+3);ctx.textAlign='left'}}
+  if(alertAt){const [ax,ay]=alertAt,k=(Math.sin(wall*8)+1)/2;ctx.fillStyle=`rgba(226,68,92,${.25+.25*k})`;circ(ax,ay,13+k*4);ctx.fill();ctx.fillStyle='#e2445c';circ(ax,ay,9.5);ctx.fill();ctx.fillStyle='#fff';ctx.font=F(600,13);ctx.textAlign='center';ctx.fillText('!',ax,ay+4.5);ctx.textAlign='left'}
+}
+function drawDots(){for(const d of dots){if(d.gone)continue;ctx.fillStyle=d.col;circ(d.x,d.y,d.r||2.3);ctx.fill();if(d.ring){ctx.strokeStyle='#e2445c';ctx.lineWidth=1.2;ctx.stroke()}}
+  for(const c of crates){if(c.gone)continue;ctx.fillStyle=c.col;rr(c.x-8,c.y-6,16,12,2);ctx.fill();ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(c.x-8,c.y-1,16,2);if(c.empty){ctx.fillStyle='#fff';rr(c.x-5,c.y-4,10,8,1);ctx.fill()}if(c.label){ctx.font=F(500,9);ctx.fillStyle='#3b2a1d';ctx.textAlign='center';ctx.fillText(c.label,c.x,c.y-9);ctx.textAlign='left'}}}
+function drawFx(){for(const f of fx){const k=(wall-f.t0)/f.life;if(k>=1||k<0)continue;const a=1-k;
+  if(f.type==='text'){ctx.globalAlpha=a;ctx.font=F(600,11);ctx.fillStyle=f.col;ctx.textAlign='center';ctx.fillText(f.text,f.x,f.y-k*22);ctx.textAlign='left';ctx.globalAlpha=1}
+  if(f.type==='boom'){for(let i=0;i<10;i++){const an=i/10*6.28;ctx.fillStyle=i%2?'#ff9f1c':'#e2445c';circ(f.x+Math.cos(an)*k*30,f.y+Math.sin(an)*k*30,5*(1-k)+1);ctx.fill()}ctx.globalAlpha=a;ctx.fillStyle='#fff3c4';circ(f.x,f.y,14*(1-k)+4);ctx.fill();ctx.globalAlpha=1}
+  if(f.type==='puff'){ctx.globalAlpha=a*.7;ctx.fillStyle='#9b8f80';circ(f.x,f.y-k*8,3+k*6);ctx.fill();ctx.globalAlpha=1}}
+  fx=fx.filter(f=>wall-f.t0<f.life)}
+
+/* ---------- บันทึก ---------- */
+const logEl=$('#log');
+function clockMin(){return clockFixed??(360+T*0.6+clockOff)}
+function log(msg,cls){const li=document.createElement('li');const tm=document.createElement('time');tm.textContent=hm(clockMin());const sp=document.createElement('span');sp.textContent=msg;if(cls)sp.className=cls;li.append(tm,sp);logEl.prepend(li)}
+
+/* ---------- การ์ดบนแผนที่ ---------- */
+const ov=$('#ov');
+function showOv(html,top){ov.className='ov'+(top?' top':'');ov.innerHTML=html;ov.hidden=false;ov.scrollTop=0}
+function hideOv(){ov.hidden=true;box.classList.remove('dim')}
+let tipT=0;
+function hideTip(){$('#tip').hidden=true}
+function showIncident(pid,onPick){
+  const I=INC[pid];const opts=[...I.opts].sort(()=>Math.random()-.5);
+  showOv(`<p class="note">ด่วน · ${hm(clockMin())} · ${esc(STNAME[I.st])} · ไล่หาสาเหตุไปแล้ว ${OVH} นาที</p><h3>${esc(I.title)}</h3><div class="ev">${esc(I.ev())}</div><p>${esc(I.ask())}</p><div class="opts">${opts.map(o=>`<button type="button" class="opt" data-k="${o.k}"><span>${esc(o.t)}</span><small>${o.until?'รอถึง '+hm(o.until):o.min?'+'+o.min+' นาที':'ทันที'}</small></button>`).join('')}</div>`,I.st!=='landing'&&I.st!=='bronze');
+  box.classList.add('dim');hideTip();let done=false;
+  ov.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{if(done)return;done=true;onPick(b.dataset.k)}));
+  const f=ov.querySelector('.opt');if(f)f.focus({preventScroll:true});
+}
+
+/* ---------- ขนไฟล์ ---------- */
+const rawN=id=>run.rows.filter(x=>x.ch===id&&!x.df).length;
+function deliver(id,label,empty,cb,dupe){const e=crew[id],sx=SLOT[id],col=id==='HQ'?'#5d6b7a':SHM[id].col;e.sleep=false;e.carry={col,empty};
+  walk(e,[[e.home[0],124],[sx,124],[sx,138]],()=>{e.carry=null;const c={x:sx,y:149,col,label,empty,path:[[180,149],...cp(PATH.A.slice(1))],sp:55};
+    c.onEnd=()=>{c.gone=true;if(!dupe){cnt.files++;if(id!=='HQ'&&!empty)cnt.b+=rawN(id)}if(cb)cb()};
+    crates.push(c);walk(e,[[sx,124],[e.home[0],124],[...e.home]],null)},28)}
+
+/* ---------- การตัดสินใจ ---------- */
+function addTime(pid,k,auto){if(auto){clockOff+=autoMin(pid);return}const o=optOf(pid,k);if(!o)return;if(o.until){const now=360+T*.6+clockOff;clockOff+=Math.max(5,o.until-now)}else clockOff+=o.min}
+function decide(pid,done){
+  const r=run;if(!r||!r.sel.has(pid)){done&&done();return}
+  if(r.policy==='ask'&&r.ch[pid]==null&&owned(pid)){r.ch[pid]=BEST[pid];r.auto.add(pid)}
+  const finish=(k,manual)=>{addTime(pid,k,r.auto.has(pid));alertAt=null;paused=false;if(manual)walk(crew.de,[[...crew.de.home]],()=>{deBusy=false},90);done&&done()};
+  if(r.ch[pid]!=null){const k=r.ch[pid];paused=true;perform(pid,k,true,()=>finish(k,false));return}
+  paused=true;alertAt=ALERT[INC[pid].st];clockOff+=OVH;log('มีเรื่องให้ตัดสินใจ: '+INC[pid].title+' (ไล่หาสาเหตุ '+OVH+' นาที)','w');
+  showIncident(pid,k=>{r.ch[pid]=k;r.dec.push({pid,k});hideOv();perform(pid,k,false,()=>finish(k,true))});
+}
+function perform(pid,k,auto,cb){
+  const I=INC[pid],o=optOf(pid,k),r=run,naive=r.policy==='naive';
+  const speaker=naive?(['silver','gate','gold'].includes(I.st)?crew.robot:crew.loader):auto?crew[I.who]:crew.de;
+  const words=o?o.say:'';
+  const go=()=>{
+    if(words)say(speaker,(auto&&!naive?'อัตโนมัติ: ':'')+words,2.6,naive?'#e2445c':auto?'#6b4fb8':'#2b1b10');
+    if(o)log((naive?'สคริปต์ · ':auto?'ระบบอัตโนมัติ · ':'คุณเลือก · ')+I.title+': '+o.say,naive?(o.q==='best'?'':'f'):auto?'p':'');
+    special(pid,k,auto,()=>later(auto?.7:1.1,cb));
+  };
+  if(!auto){deBusy=true;walk(crew.de,[STAND[I.st]],go,95)}else go();
+}
+function special(pid,k,auto,cb){
+  switch(pid+':'+k){
+    case 'late:wait':say(crew.S2,'เสร็จแล้ว ส่งเลย',2);deliver('S2',rawN('S2')+' แถว',false,cb);return;
+    case 'empty:resend':deliver('S4',rawN('S4')+' แถว',false,cb);return;
+    case 'encoding:retype':deliver('S1',rawN('S1')+' แถว',false,cb);return;
+    case 'price:request':{const bring=()=>{say(crew.HQ,'ส่งไฟล์ราคาฉบับแก้แล้ว',2.2);deliver('HQ','ราคา v2',false,()=>{lamps[9]=1;log('ได้ไฟล์ราคาฉบับแก้ ตรวจซ้ำผ่าน','p');cb()})};
+      if(auto){txt(300,420,'ส่งอีเมลขอไฟล์แก้','#6b4fb8');later(.6,bring)}
+      else walk(crew.de,[[338,300],[338,126],[300,126]],()=>{say(crew.de,'ไฟล์ราคาขาดบราวน์ชูการ์ ขอฉบับแก้ครับ',2.4);later(1.4,bring)},95);
+      return}
+    case 'price:yesterday':lamps[9]=2;break;
+    case 'price:zero':lamps[9]=1;break;
+    case 'dupfile:load':cnt.files++;cnt.b+=rawN('S3');txt(92,226,'โหลดซ้ำ!','#e2445c');break;
+    case 'dupfile:skip':txt(92,226,'checksum ซ้ำ ข้าม','#6b4fb8');break;
+    case 'dupfile:dropboth':txt(92,226,'ไม่โหลดอโศก','#b97800');break;
+    case 'drift:crash':haltCrash();return;
+    case 'crash:rerun':cnt.g=0;coinV=0;dots.filter(d=>d.done).forEach((d,i)=>{d.gone=false;d.done=false;d.x=210;d.y=446;d.path=cp(PATH.toGold);d.wait=i*.006;d.onEnd=()=>arrive(d)});break;
+    case 'crash:append':dots.filter(d=>d.done).forEach((d0,i)=>{const d={x:210,y:446,col:d0.col,fate:'gold',row:d0.row,path:cp(PATH.toGold),sp:80,r:2.3,ring:true,wait:i*.006};d.onEnd=()=>arrive(d);dots.push(d)});break;
+    case 'crash:leave':dots.forEach(d=>{if(!d.gone&&!d.done&&!d.parked&&d.fate&&d.fate!=='q'&&d.fate!=='dup'){d.gone=true;puff(d.x,d.y)}});break;
+  }
+  cb();
+}
+function haltCrash(){boom(92,236);say(crew.loader,"KeyError: 'qty' สคริปต์พัง!",4,'#e2445c');log("สคริปต์ error: KeyError 'qty' หยุดทั้งรอบ",'f');Q=[];
+  later(2.5,()=>{clockFixed=540;say(crew.mgr,'09:00 แล้ว รายงานอยู่ไหน??',4,'#e2445c');log('09:00 ผู้จัดการเปิดจอ ไม่มีรายงาน','f');boardTag={t:'ไม่มีข้อมูล',c:'#ff8fa0'}});
+  later(5.5,()=>{paused=false;endDay()})}
+function runSeq(list,cb){if(!list.length){cb();return}const p=list.shift();decide(p,()=>runSeq(list,cb))}
+
+/* ---------- แถวข้อมูล ---------- */
+function fateOf(x){const r=run,s=r.sel,c=r.ch;
+  if(x.ch==='S2'&&s.has('late')&&c.late!=='wait')return null;
+  if(x.ch==='S4'&&((s.has('empty')&&c.empty!=='resend')||(s.has('drift')&&c.drift==='skip')))return null;
+  if(x.ch==='S1'&&s.has('encoding')&&c.encoding==='tag')return null;
+  if(x.ch==='S1'&&s.has('encoding')&&c.encoding==='drop')return x.ok?'drop':'void';
+  if(x.ch==='S3'&&s.has('dupfile')&&c.dupfile==='dropboth')return null;
+  if(x.df)return c.dupfile==='load'?'gold2':null;
+  if(x.dup)return c.duprows==='keep'?'gold2':'dup';
+  if(s.has('duprows')&&c.duprows==='dropall'&&r.dupB.has(x.ch+'-'+x.seq))return 'dup';
+  if(!x.ok)return 'void';
+  if(x.clock)return c.clock==='fixyear'?'gold':c.clock==='hold'?'q':'drop';
+  if(x.sku==='STRAWBERRY')return c.newmenu==='drop'?'drop':'gold';
+  if(x.ch==='S2'&&s.has('utc')&&c.utc==='asis'&&x.m<420)return 'drop';
+  if(x.typo)return c.typo==='review'?'exc':c.typo==='asis'?'big':c.typo==='div10'?'gold':'typo';
+  return 'gold';
+}
+function dotPath(f){const B=cp(PATH.B);
+  if(f==='dup')return [...cp(PATH.B.slice(0,4)),...cp(PATH.shred)];
+  if(f==='q')return [...B,...cp(PATH.bin)];
+  if(f==='exc')return [...B,...cp(PATH.toGate),[210,446],...cp(PATH.toTray)];
+  if(f==='void'||f==='drop')return B;
+  return [...B,...cp(PATH.toGate),[210,446],...cp(PATH.toGold)];
+}
+function spawnRow(x){const f=fateOf(x);if(!f)return;const d={x:118,y:250,col:SHM[x.ch].col,fate:f,row:x,sp:70,r:f==='big'?4.2:2.3,ring:f==='big'||f==='gold2',path:dotPath(f)};d.onEnd=()=>arrive(d);dots.push(d)}
+function arrive(d){const f=d.fate,x=d.row;
+  if(f==='void'){d.gone=true;return}
+  if(f==='drop'){d.gone=true;puff(d.x,d.y);return}
+  if(f==='dup'){d.gone=true;shredN++;cnt.d++;return}
+  if(f==='q'){d.parked=true;d.x=314+Math.random()*20;d.y=342+Math.random()*16;binN++;cnt.q++;return}
+  if(f==='exc'){d.gone=true;trayN++;return}
+  d.gone=true;d.done=true;const v=x.qty*x.price*(f==='big'?10:1);cnt.g+=v;coinV+=v;if(f==='big')txt(170,506,'฿'+Math.round(x.price*10)+' ต่อแก้ว','#e2445c',1)}
+function resolveTypo(d){const k=run.ch.typo;if(k==='review'){d.fate='exc';d.path=[[210,440],[210,446],...cp(PATH.toTray)]}else if(k==='asis'){d.fate='big';d.r=4.2;d.ring=true}else d.fate='gold'}
+
+/* ---------- หนึ่งวันของ pipeline ---------- */
+function resetWorld(){T=0;Q=[];RQ=[];dots=[];crates=[];fx=[];held=[];lamps=Array(12).fill(0);clockOff=0;clockFixed=null;alarmUntil=0;alertAt=null;paused=false;deBusy=false;
+  cnt={b:0,q:0,d:0,g:0,shown:null,files:0};binN=shredN=trayN=0;coinV=0;boardTag='';setupCrew();gateOpen=true}
+function startRun(policy,sel,day){
+  if(running)return;
+  hideOv();hideTip();$('#banner').hidden=true;
+  const date=day!=null?new Date(2026,10,20+day):new Date(2026,10,27);
+  const seed=day!=null?(4100+day*977+(G.tries||0)*31):(Date.now()%99991)+11;
+  const orders=genDay(seed,sel),rows=makeRaw(orders,sel,rng(seed*7+3));
+  resetWorld();logEl.innerHTML='';
+  run={policy,sel,date,day,orders,rows,tr:truthOf(orders),ch:{},auto:new Set(),dec:[],dupB:new Set(rows.filter(x=>x.dup).map(x=>x.ch+'-'+x.seq))};
+  if(policy!=='ask')for(const p of sel){run.ch[p]=(policy==='de'?BEST:NAIVE)[p];if(policy==='de')run.auto.add(p)}
+  run.checks=checksFor(rows,sel);
+  gateOpen=policy==='naive';running=true;$('#go').disabled=true;
+  log(day!=null?`วันที่ ${day+1} · ${dlabel(date)} · รอบอัตโนมัติเริ่มทำงาน`:'รอบอัตโนมัติเริ่มทำงาน (scheduler ปลุก pipeline)');
+  if(policy!=='ask'&&sel.size)log('ปัญหาที่จะเกิดวันนี้: '+[...sel].map(i=>PM[i].name).join(', '),'w');
+  SH.forEach((s,i)=>{
+    if(sel.has('late')&&s.id==='S2'){crew.S2.sleep=true;at(1,()=>say(crew.S2,'ไฟล์ยังไม่เสร็จ...',3));return}
+    const empty=sel.has('empty')&&s.id==='S4';
+    at(.25*i,()=>deliver(s.id,empty?'0 แถว':rawN(s.id)+' แถว',empty,null));
+  });
+  at(1,()=>deliver('HQ','ราคา',false,null));
+  if(sel.has('dupfile'))at(2.4,()=>deliver('S3','ไฟล์ซ้ำ',false,null,true));
+  if(sel.has('empty'))at(4.3,()=>txt(250,128,'ไฟล์ว่าง!','#e2445c'));
+  for(const [p,t] of [['late',3.9],['empty',4.6],['encoding',5.8],['drift',6.3],['dupfile',7.0],['utc',7.2],['duprows',7.25],['clock',7.3],['newmenu',7.35]])if(sel.has(p))at(t,()=>decide(p,null));
+  const t0=7.6,dur=7;
+  at(t0,()=>{const flow=rows.filter(x=>fateOf(x)!=null);flow.forEach((x,i)=>at(T+i/Math.max(1,flow.length)*dur,()=>spawnRow(x)))});
+  at(t0+.5,()=>{if(policy==='naive')say(crew.robot,'ผมอ่านทุกแถวตามที่เห็นเลย',2.6);else say(crew.timer,'พ.ศ. 2569 → ค.ศ. 2026',2.4,'#1f4d7a')});
+  const tGate=t0+dur+2,gateList=['price','typo'].filter(p=>sel.has(p));
+  if(policy!=='naive'){
+    at(tGate-.6,()=>{say(crew.insp,'ตรวจ 12 ข้อก่อนปล่อยเข้าคลังทอง',2.4,'#2f8f5b');log('ด่านตรวจคุณภาพเริ่มตรวจ 12 ข้อ')});
+    run.checks.forEach((c,i)=>at(tGate+i*.25,()=>{lamps[i]=c.st==='PASS'?1:c.st==='WARN'?2:3;if(c.st==='FAIL'){alarmUntil=wall+2/gsp();log('ไม่ผ่าน: '+c.label+' ('+c.obs+')','f')}}));
+    at(tGate+3.3,()=>runSeq([...gateList],openGate));
+  }else at(tGate,()=>runSeq([...gateList],afterOpen));
+}
+function openGate(){gateOpen=true;boardTag='';say(crew.insp,'ผ่าน ปล่อยได้',1.8,'#2f8f5b');log('ผ่านด่าน ปล่อยข้อมูลเข้าคลังทอง','p');
+  held.forEach((d,i)=>{if(d.fate==='typo')resolveTypo(d);d.wait=i/Math.max(1,held.length)*3;d.held=false});held=[];afterOpen()}
+function afterOpen(){const t=T;let tp=t+6.5;
+  if(run.sel.has('crash')){at(t+3.2,()=>{boom(124,540);log('ไฟดับระหว่างเขียนคลังทอง!','f');decide('crash',null)});tp+=2.5}
+  at(tp,publish)}
+function publish(){
+  const r=run,o=computePlay(r.rows,r.sel,r.ch),pub=timeFor(r.sel,r.ch,r.auto,r.policy==='ask'),naive=r.policy==='naive';r.res=o;r.pub=pub;
+  cnt.g=o.rev;coinV=o.rev;cnt.shown=o.rev;clockFixed=Math.max(pub,540);
+  const miss=o.flagMiss.map(id=>SHM[id].short);
+  boardTag=naive?'':miss.length?{t:'ยังไม่ครบ: ขาด'+miss.join(', '),c:'#ffd27a'}:o.approx?{t:'ใช้ต้นทุนเมื่อวาน (ประมาณ)',c:'#ffd27a'}:o.flagVal>0?{t:'มีรายการรอตรวจ',c:'#ffd27a'}:{t:'ครบ ตรวจแล้ว',c:'#8ff0b0'};
+  const late=pub-540,dv=pct(o.rev,r.tr.rev);
+  const msg=late>0?`ช้าไป ${Math.round(late)} นาทีนะ`:miss.length&&!naive?'โอเค รู้แล้วว่ายังขาด '+miss.join(', '):Math.abs(dv)>3?(dv>0?'ยอดดีจัง! สั่งวัตถุดิบเพิ่มเลย':'ทำไมยอดตกเยอะขนาดนี้?!'):'ได้ตัวเลขแล้ว ขอบคุณ';
+  say(crew.mgr,msg,3.4,late>0?'#e2445c':'#2f8f5b');
+  log(`ปล่อยรายงาน ${hm(pub)} · ผู้จัดการเปิดดู ${hm(Math.max(pub,540))}`,late>0?'w':'p');
+  at(T+3.6,endDay);
+}
+function endDay(){running=false;paused=false;alertAt=null;$('#go').disabled=false;const r=run;
+  if(r.day==null){sandboxEnd(r);return}
+  const sc=scoreOf(r);r.sc=sc;
+  G.credits+=sc.credits;G.trust=clamp(G.trust+sc.trustNow,0,100);
+  G.pend=sc.trustLater?{silent:sc.silent,t:sc.trustLater,bad:r.dec.filter(x=>optOf(x.pid,x.k).q==='bad').map(x=>INC[x.pid].title)}:null;
+  const best=r.dec.filter(x=>optOf(x.pid,x.k).q==='best').length+r.auto.size;
+  G.hist=G.hist.filter(h=>h.d!==r.day);G.hist.push({d:r.day,silent:+sc.silent.toFixed(2),late:Math.round(sc.late),best,total:r.sel.size});
+  for(const p of r.sel)G.seen[p]=(G.seen[p]||0)+1;
+  G.day=r.day+1;save();updatePhud();showSummary(r,sc);renderPlay(r);
+}
+
+/* ---------- การ์ดของโหมดเล่น ---------- */
+function decHTML(r){return [...r.sel].sort((a,b)=>ORDER.indexOf(a)-ORDER.indexOf(b)).map(p=>{const I=INC[p],k=r.ch[p],o=optOf(p,k),b=optOf(p,BEST[p]),auto=r.auto.has(p);
+  const m=auto?['ok-t','ระบบอัตโนมัติจัดการ']:o.q==='best'?['ok-t','ดีที่สุด']:o.q==='ok'?['warn-t','พอใช้']:['bad-t','พลาด'];
+  return `<div class="dec"><b>${esc(I.title)}</b> · <span class="${m[0]}">${m[1]}</span><br>${auto?'':'คุณเลือก: '+esc(o.t)+'<br>'}<span class="note">${esc(o.fb)}</span>${!auto&&o.q!=='best'?`<br><span class="note">ทางที่ดีที่สุด: ${esc(b.t)}</span>`:''}</div>`}).join('')}
+function showIntro(){showOv(`<h3>คุณคือ DE เวรเช้าของร้านมุกมุก ที</h3><p>ทุกเช้า 06:00 ไฟล์ยอดขายจาก 4 ช่องทางจะไหลเข้าโรงงานข้อมูล ภารกิจ: ส่งตัวเลขที่ถูกต้องให้ผู้จัดการก่อน 09:00 ติดต่อกัน 7 วัน</p><ul class="list"><li>เกิดปัญหาเมื่อไหร่ เกมจะหยุด แล้วให้คุณเลือกวิธีแก้ ทุกครั้งเสียเวลาไล่หาสาเหตุ 10 นาที และแต่ละทางกินเวลาไม่เท่ากัน</li><li>ตัวเลขที่ผิดแบบเงียบ ผู้จัดการจะยังไม่รู้ แต่ฝ่ายบัญชีจะจับได้วันถัดไป และความเชื่อใจจะลด</li><li>จบวันได้เครดิต เอาไปซื้อระบบอัตโนมัติที่จัดการปัญหาเดิมให้เองและเร็วกว่า วันท้ายๆ ปัญหาจะมาพร้อมกันหลายเรื่อง</li><li>แตะที่ไหนบนแผนที่ก็ได้ ตัวคุณจะเดินไป แตะสถานีเพื่อดูหน้าที่</li></ul><div class="btnrow"><button type="button" class="go" id="ovNext">เริ่มวันที่ 1</button></div>`);
+  $('#ovNext').addEventListener('click',()=>{G.started=true;save();showBrief()})}
+function showBrief(){let cons='';
+  if(G.pend){const p=G.pend;G.trust=clamp(G.trust+p.t,0,100);cons=`<div class="dec"><b class="bad-t">ฝ่ายบัญชีกระทบยอดเมื่อวาน: คลาด ${p.silent.toFixed(1)}%</b><br>${p.bad.length?'ต้นเหตุ: '+esc(p.bad.join(', ')):'ตัวเลขไม่ตรงกับเงินในลิ้นชัก'} · ความเชื่อใจ ${p.t}</div>`;G.pend=null;save();updatePhud()}
+  const c=CAMPAIGN[G.day],d=new Date(2026,10,20+G.day);
+  showOv(`<p class="note">วันที่ ${G.day+1}/7 · ยอดขายของ${esc(dlabel(d))}</p><h3>เช้ามืด 05:55</h3>${cons}<p>${esc(c.brief)}</p><p class="note">ระบบอัตโนมัติ: ${G.owned.length?G.owned.map(id=>esc(UPG.find(u=>u.id===id).name)).join(', '):'ยังไม่มี ทุกปัญหาคุณต้องตัดสินใจเอง'}</p><div class="btnrow"><button type="button" class="go" id="ovNext">เริ่มรอบ 06:00</button>${G.day>0?'<button type="button" class="copy" id="ovShop">ร้านอัปเกรด</button>':''}</div>`);
+  $('#ovNext').addEventListener('click',()=>{hideOv();startRun('ask',new Set(c.probs),G.day)});
+  const s=$('#ovShop');if(s)s.addEventListener('click',showShop)}
+function showSummary(r,sc){const o=r.res,tr=r.tr;
+  const v=sc.silent>=.5?['bad-t',`ตัวเลขผิดแบบเงียบ ${sc.silent.toFixed(1)}%`]:o.flagMiss.length?['warn-t','ยังไม่ครบ แต่ติดป้ายบอกแล้ว']:(sc.flagShare>0||o.approx)?['warn-t','ถูก มีรายการรอตรวจ']:['ok-t','ถูกต้องครบถ้วน'];
+  showOv(`<p class="note">จบวันที่ ${r.day+1}/7 · ${esc(dlabel(r.date))}</p><h3 class="${v[0]}">${esc(v[1])}</h3>
+  <div class="stats"><div class="stat">ยอดที่คุณรายงาน<b>${fmt(o.rev)}</b></div><div class="stat">ยอดจริง<b>${fmt(tr.rev)}</b></div><div class="stat">ส่งรายงาน<b>${hm(r.pub)}</b>${sc.late>0?`<span class="bad-t">ช้า ${Math.round(sc.late)} นาที</span>`:'<span class="ok-t">ทัน 09:00</span>'}</div><div class="stat">เครดิต · ความเชื่อใจ<b>+${sc.credits} · ${sc.trustNow>=0?'+':''}${sc.trustNow}</b></div></div>
+  ${sc.trustLater?'<p class="bad-t">ผู้จัดการยังไม่รู้ว่าตัวเลขผิด แต่ฝ่ายบัญชีจะกระทบยอดพรุ่งนี้เช้า</p>':''}
+  ${decHTML(r)||'<p>วันนี้ไม่มีปัญหา</p>'}
+  <div class="btnrow"><button type="button" class="go" id="ovNext">${G.day<7?'ไปร้านอัปเกรด':'ดูผลทั้งสัปดาห์'}</button><button type="button" class="copy" id="ovRep">รายงานละเอียด</button></div>`);
+  $('#ovNext').addEventListener('click',()=>G.day<7?showShop():showFinal());
+  $('#ovRep').addEventListener('click',()=>$('#report').scrollIntoView({behavior:RM?'auto':'smooth'}))}
+function showShop(){const st=ov.hidden?0:ov.scrollTop;
+  showOv(`<p class="note">ก่อนเริ่มวันที่ ${G.day+1}</p><h3>ร้านอัปเกรด · เครดิต ${G.credits}</h3><p class="note">ระบบที่ติดตั้งจะจัดการปัญหานั้นให้ด้วยวิธีที่ดีที่สุดทุกครั้ง ไม่ต้องหยุดไล่หาสาเหตุ เหมือน DE จริง: แก้ด้วยมือครั้งแรก แล้วเขียนเป็นระบบกันเกิดซ้ำ</p><div class="shop">${UPG.map(u=>{const own=G.owned.includes(u.id),seen=u.for.reduce((a,p)=>a+(G.seen[p]||0),0);return `<div class="item"><span class="ico">${esc(u.icon)}</span><div><b>${esc(u.name)}</b><br><span class="note">${esc(u.desc)} · แก้ "${u.for.map(p=>esc(INC[p].title)).join('", "')}" · เจอแล้ว ${seen} ครั้ง</span></div>${own?'<span class="ok-t">ติดตั้งแล้ว</span>':`<button type="button" class="buy" data-u="${u.id}"${G.credits<u.cost?' disabled':''}>${u.cost}</button>`}</div>`}).join('')}</div><div class="btnrow"><button type="button" class="go" id="ovNext">เริ่มวันที่ ${G.day+1}</button></div>`);
+  ov.scrollTop=st;
+  ov.querySelectorAll('.buy').forEach(b=>b.addEventListener('click',()=>{const u=UPG.find(x=>x.id===b.dataset.u);if(!u||G.credits<u.cost||G.owned.includes(u.id))return;G.credits-=u.cost;G.owned.push(u.id);save();updatePhud();showShop()}));
+  $('#ovNext').addEventListener('click',showBrief)}
+function showFinal(){let cons='';if(G.pend){G.trust=clamp(G.trust+G.pend.t,0,100);cons=`<p class="bad-t">ฝ่ายบัญชีกระทบยอดวันสุดท้าย: คลาด ${G.pend.silent.toFixed(1)}% ความเชื่อใจ ${G.pend.t}</p>`;G.pend=null;save();updatePhud()}
+  const h=G.hist,ontime=h.filter(x=>x.late<=0).length,right=h.filter(x=>x.silent<.5).length,best=h.reduce((a,x)=>a+x.best,0),tot=h.reduce((a,x)=>a+x.total,0);
+  const g=G.trust>=90?['S','Data Engineer ตัวจริง']:G.trust>=78?['A','DE ที่ทีมไว้ใจ']:G.trust>=62?['B','เก่งขึ้นเยอะ แต่ด่านตรวจยังรั่ว']:['C','ผู้จัดการขอคุยด่วน'];
+  showOv(`<p class="note">จบสัปดาห์</p><h3>เกรด ${g[0]} · ${esc(g[1])}</h3>${cons}<div class="stats"><div class="stat">ความเชื่อใจ<b>${G.trust}%</b></div><div class="stat">วันที่ตัวเลขถูก<b>${right}/7</b></div><div class="stat">ส่งทัน 09:00<b>${ontime}/7</b></div><div class="stat">ตัดสินใจดีที่สุด<b>${best}/${tot}</b></div></div><p>สิ่งที่เกมนี้สอน: ตัวเลขที่ช้าแต่ถูก ดีกว่าตัวเลขเร็วแต่ผิด ตัวเลขที่ไม่ครบแต่บอกว่าไม่ครบ ดีกว่าตัวเลขที่ดูครบแต่โกหก และปัญหาที่ต้องแก้ด้วยมือเป็นครั้งที่สอง คือปัญหาที่ควรเขียนเป็นระบบอัตโนมัติ</p><div class="btnrow"><button type="button" class="go" id="ovAgain">เล่นใหม่</button><button type="button" class="copy" id="ovSbx">ไปโหมดทดลองอิสระ</button></div>`);
+  $('#ovAgain').addEventListener('click',()=>{const t=(G.tries||0)+1;G=G0();G.tries=t;G.started=true;save();updatePhud();showBrief()});
+  $('#ovSbx').addEventListener('click',()=>switchApp('sandbox'))}
+function updatePhud(){$('#pDay').textContent=`วันที่ ${Math.min(G.day+1,7)}/7`;$('#pCr').textContent=G.credits;$('#pTrustN').textContent=G.trust+'%';const s=$('#pTrust');s.style.width=G.trust+'%';s.style.background=G.trust>=75?'var(--ok)':G.trust>=55?'var(--warn)':'var(--bad)';
+  $('#owned').innerHTML=G.owned.length?G.owned.map(id=>{const u=UPG.find(x=>x.id===id);return u?`<span><i class="ico">${esc(u.icon)}</i>${esc(u.name)}</span>`:''}).join(''):'<span class="note" style="border:0;background:none">ยังไม่มี</span>'}
+
+/* ---------- แตะแผนที่ ---------- */
+const SPOTS=[
+{k:'S1',r:[14,30,52,66],n:'สาขาสยาม',d:'POS รุ่นเก่า ส่ง CSV หัวคอลัมน์ไทย ปี พ.ศ. ลูกค้าวัยรุ่น ขายดีช่วงบ่ายถึงเย็น'},
+{k:'S2',r:[84,30,52,66],n:'แอปเดลิเวอรี่',d:'ส่งเป็น JSON ทีละบรรทัด (NDJSON) ขายดีช่วงเที่ยงและหัวค่ำถึงตีหนึ่ง'},
+{k:'S3',r:[154,30,52,66],n:'สาขาอโศก',d:'POS แบบฝรั่ง วันที่เป็น เดือน/วัน/ปี และ AM-PM ย่านออฟฟิศ วันหยุดยอดตก'},
+{k:'S4',r:[228,30,44,66],n:'ตู้กดสถานีรถไฟ',d:'ตู้อัตโนมัติ ขายดีช่วงคนเดินทางเช้าและเย็น'},
+{k:'HQ',r:[296,24,52,72],n:'สำนักงานใหญ่',d:'ส่งไฟล์ราคาและต้นทุนทุกวัน happy hour 14:00–16:00 ลด 20%'},
+{k:'desk',r:[258,232,64,76],n:'โต๊ะ DE',d:'ที่ของคุณ ดูแจ้งเตือนและตัดสินใจเวลามีปัญหา'},
+{k:'shred',r:[24,334,34,50],n:'เครื่องย่อย',d:'ทำลายแถวที่ซ้ำ'},
+{k:'bin',r:[304,330,40,56],n:'ถังกักกัน',d:'พักแถวที่มีปัญหาไว้พร้อมเหตุผล ไม่ทิ้ง ไม่ปนยอดจริง'},
+{k:'tray',r:[204,508,38,52],n:'กองรอตรวจ',d:'บิลที่ราคาผิดปกติ รอผู้จัดการสาขายืนยัน'},
+{k:'mgr',r:[284,580,38,46],n:'ผู้จัดการ',d:'เปิดดูยอดขายเมื่อวานทุกวัน 09:00'},
+{k:'board',r:[252,474,100,62],n:'จอผู้จัดการ',d:'แสดงยอดล่าสุดและป้ายบอกความครบ'},
+{k:'landing',r:[24,132,312,34],n:'ท่ารับไฟล์ (Landing)',d:'จุดรับไฟล์จากทุกช่องทางก่อน 06:00'},
+{k:'bronze',r:[34,204,116,66],n:'คลังดิบ (Bronze)',d:'เก็บของดิบทุกแถวตามที่ได้รับ ไม่แก้อะไร ย้อนกลับมาไล่ปัญหาได้เสมอ'},
+{k:'silver',r:[80,320,200,62],n:'ห้องล้าง (Silver)',d:'แปลงวันที่ เขตเวลา ชื่อเมนู ตัดซ้ำ ให้ทุกช่องทางหน้าตาเดียวกัน'},
+{k:'gate',r:[140,416,140,48],n:'ด่านตรวจคุณภาพ',d:'ตรวจ 12 ข้อ ถ้าข้อร้ายแรงไม่ผ่าน ห้ามปล่อยเข้าคลังทอง'},
+{k:'gold',r:[53,510,140,62],n:'คลังทอง (Gold)',d:'ตารางพร้อมใช้: ยอดรายวัน เมนูขายดี กำไร'}];
+cv.addEventListener('pointerdown',e=>{
+  if(running&&paused)return;
+  const b=cv.getBoundingClientRect(),wx=(e.clientX-b.left)/b.width*WW,wy=(e.clientY-b.top)/b.height*WH;
+  const s=SPOTS.find(s=>wx>=s.r[0]&&wx<=s.r[0]+s.r[2]&&wy>=s.r[1]&&wy<=s.r[1]+s.r[3]);
+  if(s){const devs=app==='play'?UPG.filter(u=>u.at===s.k&&G.owned.includes(u.id)).map(u=>u.name):[];const tip=$('#tip');tip.innerHTML=`<b>${esc(s.n)}</b> · ${esc(s.d)}${devs.length?'<br>ติดตั้งแล้ว: '+devs.map(esc).join(', '):''}`;tip.hidden=false;clearTimeout(tipT);tipT=setTimeout(hideTip,4500)}
+  if(pol()!=='naive'&&!deBusy){walk(crew.de,[[clamp(wx,12,348),clamp(wy,140,626)]],null,95);clearTimeout(homeT);homeT=setTimeout(()=>{if(!deBusy)walk(crew.de,[[...crew.de.home]],null,95)},6000)}
+});
+
+/* ---------- loop ---------- */
+let last=performance.now();
+function frame(now){const dt0=Math.min(.05,(now-last)/1000);last=now;wall+=dt0;
+  const dtR=dt0*gsp(),dtS=running&&!paused?dtR:0;
+  if(dtS>0){T+=dtS;Q.sort((a,b)=>a.t-b.t);while(Q.length&&Q[0].t<=T&&!paused){const q=Q.shift();try{q.f()}catch(err){console.error(err)}}}
+  if(RQ.length){RQ.sort((a,b)=>a.t-b.t);while(RQ.length&&RQ[0].t<=wall){const q=RQ.shift();try{q.f()}catch(err){console.error(err)}}}
+  for(const e of ents)stepMove(e,dtR);
+  for(const c of crates)if(!c.gone)stepMove(c,dtR);
+  if(dtS>0)for(const d of dots){if(d.gone||d.parked||d.held)continue;if(d.wait>0){d.wait-=dtS;continue}
+    const nx=d.path&&d.path[0];
+    if(run&&run.policy!=='naive'&&!gateOpen&&nx&&nx[0]===210&&nx[1]===446&&Math.abs(d.y-440)<1&&Math.abs(d.x-210)<1){d.held=true;held.push(d);d.x=160+((held.length*7)%100);d.y=418-Math.floor(held.length/15)%5*4;d.path.unshift([210,440]);continue}
+    stepMove(d,dtS)}
+  if(dots.length>1600)dots=dots.filter(d=>!d.gone);
+  ctx.save();drawScene(wall);drawDots();
+  const p=pol();
+  for(const e of ents){if(e===crew.robot&&p!=='naive')continue;if(p==='naive'&&(e===crew.timer||e===crew.namer||e===crew.magnet||e===crew.insp||e===crew.de))continue;person(e,wall)}
+  drawFx();for(const e of ents)bubbleDraw(e);ctx.restore();
+  $('#clk').textContent=hm(clockMin());$('#hB').textContent=cnt.b;$('#hQ').textContent=cnt.q;$('#hD').textContent=cnt.d;$('#hG').textContent=fmt(cnt.g);
+  requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+/* ---------- รายงาน ---------- */
+const rep=$('#rep');
+function bars(h,tr,cls){const mx=Math.max(...tr,...h,1);return `<div class="hrs ${cls}">${h.map((v,i)=>`<i title="${i}:00"><span class="tr" style="height:${tr[i]/mx*100}%"></span><span class="v" style="height:${v/mx*100}%"></span></i>`).join('')}</div><div class="axis"><span>00:00</span><span>12:00</span><span>23:00</span></div>`}
+function col(title,o,lab,extra){return `<div class="col"><h3>${esc(title)}</h3>${o&&!o.crash?`<div class="big">${fmt(o.rev)}</div><div class="kv"><span>กำไรขั้นต้น</span><span>${fmt(o.gp)}</span></div><div class="kv"><span>แก้ว</span><span>${o.cups.toLocaleString()}</span></div>${extra||''}`:'<div class="big">—</div><div class="kv"><span>ไม่มีตัวเลข</span><span></span></div>'}${lab?`<span class="tag ${lab[0]}">${esc(lab[1])}</span>`:''}</div>`}
+function extraOf(o,tr,t){if(o.crash)return '';const d=pct(o.rev,tr.rev);return `<div class="kv"><span>ต่างจากจริง</span><span>${sgn(d)}</span></div>${o.flagVal?`<div class="kv"><span>ยังไม่นับ (มีป้าย)</span><span>${fmt(o.flagVal)}</span></div>`:''}${o.flagMiss.length?`<div class="kv"><span>ยังไม่ได้รับ</span><span>${o.flagMiss.map(id=>SHM[id].short).join(', ')}</span></div>`:''}${t!=null?`<div class="kv"><span>ส่งรายงาน</span><span>${hm(t)}</span></div>`:''}`}
+const checksHTML=C=>C.map(c=>`<div><span class="dot" style="background:${c.st==='PASS'?'var(--ok)':c.st==='WARN'?'var(--warn)':'var(--bad)'}"></span><span>${esc(c.label)} <span class="note">${esc(c.obs)}</span></span></div>`).join('');
+function labOf(o,tr,naive){if(o.crash)return ['bad','พัง ไม่มีรายงาน'];const s=Math.max(Math.abs(o.rev+o.flagVal-tr.rev)/tr.rev,Math.abs(o.gp+o.flagGp-tr.gp)/tr.gp)*100;if(s>=.5)return ['bad','ผิดแบบเงียบ ไม่มีใครรู้'];if(o.flagMiss.length)return ['warn','ยังไม่ครบ มีป้ายบอก'];if(o.flagVal>0||o.approx)return ['warn','ครบ มีรายการรอตรวจ'];return ['ok',naive?'ถูก (วันนี้โชคดี)':'ครบและถูกต้อง']}
+function renderSandbox(r,de,nv,preview){const sel=r.sel,BC=chOf(BEST,sel),NC=chOf(NAIVE,sel),deT=timeFor(sel,BC,new Set(sel)),nvT=nv.crash?null:timeFor(sel,NC);
+  const nvD=nv.crash?0:pct(nv.rev,r.tr.rev);
+  const verdict=!sel.size?'วันปกติ ทั้งสองระบบได้ตัวเลขเท่ากับความจริง งานของ DE มีค่าตอนวันที่ข้อมูลพัง ลองเลือกปัญหาแล้วเริ่มใหม่':nv.crash?'สคริปต์มือใหม่พังตั้งแต่เปลี่ยนชื่อคอลัมน์ ผู้จัดการไม่มีตัวเลขเลย ส่วนระบบที่มี DE map ชื่อใหม่ให้เองและส่งรายงานตามเวลา':`ไม่มี DE ตัวเลขคลาด ${sgn(nvD)} และไม่มีอะไรเตือน ส่วนระบบที่มี DE ${de.flagMiss.length||de.flagVal?'บอกชัดว่าส่วนไหนยังไม่ครบหรือรอตรวจ':'ได้ตัวเลขตรงกับความจริง'} และส่งรายงาน ${hm(deT)}`;
+  const cards=[...sel].map(id=>{const p=PM[id];return `<div class="card"><h3>${esc(p.name)}</h3><p>${esc(p.desc)}</p><p><b>ระบบที่มี DE:</b> ${esc(p.de)} <span class="note">(ด่านที่เกี่ยว: ${esc(p.chk)})</span></p><p><b>ไม่มี DE:</b> <span class="${p.nt==='crash'?'t-crash':'t-silent'}">${esc(p.nv)}</span></p></div>`}).join('');
+  rep.innerHTML=`<h2>${preview?'ตัวอย่างโหมดทดลอง':'สรุปโหมดทดลอง'}: ${sel.size?sel.size+' ปัญหา':'วันปกติ'}</h2>${preview?'<p class="note">คำนวณจากปัญหาที่เลือกไว้ในโหมดทดลอง กดเริ่มเพื่อดูการทำงานบนแผนที่</p>':''}<p class="verdict">${esc(verdict)}</p>
+  <div class="cmp">${col('ความจริง (ยอดขายจริงทั้งหมด)',r.tr,null,'')}${col('ระบบที่มี DE',de,labOf(de,r.tr,false),extraOf(de,r.tr,deT))}${col('สคริปต์มือใหม่',nv,labOf(nv,r.tr,true),extraOf(nv,r.tr,nvT))}</div>
+  <div class="hours"><div><h3>ยอดรายชั่วโมง: ระบบที่มี DE</h3>${bars(de.hourly,r.tr.hourly,'')}</div><div><h3>ยอดรายชั่วโมง: สคริปต์มือใหม่</h3>${nv.crash?'<p class="note">ไม่มีข้อมูล</p>':bars(nv.hourly,r.tr.hourly,'nv')}</div></div>
+  <p class="note">แท่งจางคือความจริง แท่งสีคือสิ่งที่ผู้จัดการเห็น</p>
+  <h3 style="margin-top:14px">ผลด่านตรวจ 12 ข้อ (รอบแรก)</h3><div class="checks">${checksHTML(checksFor(r.rows,sel))}</div>
+  ${cards?`<h3 style="margin-top:18px">แต่ละปัญหาถูกจัดการยังไง</h3><div class="cards">${cards}</div>`:''}`}
+function renderPlay(r){const BC=chOf(BEST,r.sel),best=computePlay(r.rows,r.sel,BC),bT=timeFor(r.sel,BC,r.auto,true),o=r.res,sc=r.sc;
+  rep.innerHTML=`<h2>รายงานวันที่ ${r.day+1}: ${esc(dlabel(r.date))}</h2><p class="verdict">${sc.silent>=.5?`ตัวเลขที่คุณส่งคลาดจากความจริง ${sc.silent.toFixed(1)}% โดยไม่มีป้ายบอก ฝ่ายบัญชีจะเจอพรุ่งนี้`:o.flagMiss.length||o.flagVal||o.approx?'ตัวเลขไม่โกหก ส่วนที่ยังไม่ครบหรือรอตรวจมีป้ายบอกชัด':'ตัวเลขตรงกับความจริงทุกบาท'}${sc.late>0?` และส่งช้าไป ${Math.round(sc.late)} นาที`:''}</p>
+  <div class="cmp">${col('ความจริง',r.tr,null,'')}${col('รายงานของคุณ',o,labOf(o,r.tr,false),extraOf(o,r.tr,r.pub))}${col('ถ้าเลือกทางที่ดีที่สุดทุกข้อ',best,['ok','ทางที่ดีที่สุด'],extraOf(best,r.tr,bT))}</div>
+  <div class="hours"><div><h3>ยอดรายชั่วโมงที่คุณส่ง</h3>${bars(o.hourly,r.tr.hourly,sc.silent>=.5?'nv':'')}</div><div><h3>ทางที่ดีที่สุด</h3>${bars(best.hourly,r.tr.hourly,'')}</div></div>
+  <p class="note">แท่งจางคือความจริง แท่งสีคือสิ่งที่ผู้จัดการเห็น</p>
+  <h3 style="margin-top:14px">การตัดสินใจของคุณ</h3>${decHTML(r)||'<p>วันนี้ไม่มีปัญหา</p>'}
+  <h3 style="margin-top:14px">ผลด่านตรวจ 12 ข้อ (รอบแรก)</h3><div class="checks">${checksHTML(r.checks)}</div>`}
+function sandboxEnd(r){const de=computePlay(r.rows,r.sel,chOf(BEST,r.sel)),nv=computePlay(r.rows,r.sel,chOf(NAIVE,r.sel)),o=r.policy==='de'?de:nv;let msg;
+  if(o.crash)msg='สคริปต์พัง เช้านี้ไม่มีรายงาน';
+  else{const dv=pct(o.rev,r.tr.rev),dg=pct(o.gp,r.tr.gp);msg=r.policy==='de'?(o.flagMiss.length?'ตัวเลขยังไม่ครบ แต่มีป้ายบอกผู้จัดการ':o.flagVal>0?'ผ่านด่านแล้ว มีบางรายการรอตรวจ':'ตัวเลขครบ ผ่านด่านตรวจแล้ว'):(Math.abs(dv)<.5&&Math.abs(dg)<.5?'ตัวเลขตรงกับความจริง วันนี้ไม่มีอะไรพัง':`ตัวเลขคลาดจากความจริง ${sgn(dv)} โดยไม่มีใครรู้`)}
+  $('#bannerTxt').textContent=msg;$('#banner').hidden=false;renderSandbox(r,de,nv,false)}
+
+/* ---------- UI ---------- */
+function drawChips(){$('#chips').innerHTML=P.map(p=>`<button type="button" class="chip" id="p-${p.id}" data-id="${p.id}" aria-pressed="${CUR.has(p.id)}"><b>${esc(p.name)}</b><small class="${p.nt==='crash'?'t-crash':'t-silent'}">${esc(p.nl)}</small></button>`).join('')}
+function showDetail(id){const p=PM[id],d=$('#detail');if(!p){d.textContent=CUR.size?'เลือกไว้ '+CUR.size+' ปัญหา กด "เริ่มวันใหม่" เพื่อดู':'วันปกติ ไม่มีปัญหา ลองเลือกสักข้อ';return}
+  d.innerHTML=`<b>${esc(p.name)}</b> · ${esc(p.desc)}<br><span class="note">ถ้ามี DE: ${esc(p.de)}</span>`}
+function previewSandbox(){const sel=new Set(CUR),orders=genDay(424242,sel),rows=makeRaw(orders,sel,rng(99));const r={sel,rows,tr:truthOf(orders)};renderSandbox(r,computePlay(rows,sel,chOf(BEST,sel)),computePlay(rows,sel,chOf(NAIVE,sel)),true)}
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const id=b.dataset.id;CUR.has(id)?CUR.delete(id):CUR.add(id);b.setAttribute('aria-pressed',CUR.has(id));showDetail(CUR.has(id)?id:null)});
+document.querySelector('.presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=b.dataset.p;
+  if(p==='none')CUR=new Set();else if(p==='all')CUR=new Set(P.map(x=>x.id));else CUR=new Set(P.map(x=>x.id).sort(()=>Math.random()-.5).slice(0,3));
+  drawChips();showDetail(null)});
+function segSet(id,v){$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===String(v))))}
+$('#spd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;speed=+b.dataset.v;segSet('#spd',speed)});
+$('#mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||running)return;mode=b.dataset.v;segSet('#mode',mode);run=null;resetWorld()});
+$('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;switchApp(b.dataset.v)});
+$('#go').addEventListener('click',()=>startRun(mode==='de'?'de':'naive',new Set(CUR),null));
+$('#toReport').addEventListener('click',()=>$('#report').scrollIntoView({behavior:RM?'auto':'smooth'}));
+$('#reset').addEventListener('click',()=>{if(running)return;const t=(G.tries||0)+1;G=G0();G.tries=t;save();updatePhud();if(app==='play'){run=null;resetWorld();showIntro()}});
+document.querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#'+b.dataset.c).textContent);b.textContent='คัดลอกแล้ว'}catch(err){b.textContent='คัดลอกไม่ได้ ลากเลือกเองได้'}}));
+function switchApp(v){if(running)return;app=v;segSet('#app',v);
+  $('#playPanel').hidden=v!=='play';$('#sbxPanel').hidden=v!=='sandbox';$('#phud').hidden=v!=='play';$('#go').hidden=v!=='sandbox';
+  hideOv();hideTip();$('#banner').hidden=true;run=null;resetWorld();
+  if(v==='play'){updatePhud();if(!G.started)showIntro();else if(G.day>=7)showFinal();else showBrief()}
+  else{say(crew.de,'เลือกปัญหา แล้วกด "เริ่มวันใหม่"',600,'#2b1b10');previewSandbox()}}
+
+const MAPROWS=[['ร้านค้า 4 ช่องทาง + สนญ.','Source systems','รู้ว่าแต่ละต้นทางส่งอะไร เมื่อไหร่ รูปแบบไหน ตกลงกติกากับเจ้าของระบบ','POS, แอป, API ภายนอก'],
+['คนส่งไฟล์ + ท่ารับไฟล์','Ingestion / landing zone','ดึงหรือรับไฟล์ จดสมุดรับไฟล์ (manifest + checksum) กันโหลดซ้ำ','SFTP, API, Airbyte, Fivetran, Kafka'],
+['คลังดิบ','Bronze layer (raw)','เก็บของดิบไว้ทุกแถวไม่แก้อะไร ย้อนกลับมาไล่ปัญหาได้เสมอ','S3, GCS, data lake'],
+['ห้องล้าง','Silver layer','แปลงวันที่ เขตเวลา ชื่อเมนู ตัดซ้ำ ให้ทุกช่องทางหน้าตาเดียวกัน','Python, SQL, Spark, dbt'],
+['ถังกักกัน','Quarantine / dead-letter','แยกแถวเสียพร้อมเหตุผล ไม่ทิ้งเงียบๆ และไม่ปล่อยให้ปนยอดจริง','ตาราง quarantine + แจ้งเตือน'],
+['ด่านตรวจ 12 ข้อ','Data quality tests / gate','เขียนกฎว่าข้อมูลที่ดีต้องเป็นยังไง ถ้าข้อร้ายแรงไม่ผ่าน ห้ามปล่อย','dbt tests, Great Expectations, Soda'],
+['คลังทอง','Gold layer: fact, mart','ทำตารางพร้อมใช้ เช่น ยอดรายวัน เมนูขายดี กำไร','BigQuery, Snowflake, Databricks, DuckDB'],
+['จอผู้จัดการ','BI / dashboard','ส่งตัวเลขที่เชื่อได้ให้คนตัดสินใจ (งานส่วนนี้มักเป็นของ DA)','Power BI, Looker Studio, Tableau'],
+['นาฬิกา 06:00','Orchestration','ตั้งเวลารัน ลำดับงาน retry อัตโนมัติ','Airflow, Dagster, cron'],
+['โต๊ะ DE + การ์ดตัดสินใจ','Monitoring / on-call','ดูการแจ้งเตือน ไล่สาเหตุ แก้ แล้วกันไม่ให้เกิดซ้ำ','Slack alert, log, dashboard ของ pipeline'],
+['ร้านอัปเกรด','Automation / tech debt','เปลี่ยนสิ่งที่ต้องแก้ด้วยมือซ้ำๆ ให้เป็นระบบ','โค้ด, test, alert ที่เขียนเพิ่ม']];
+$('#mapT').innerHTML=MAPROWS.map(r=>`<tr><td data-l="ในเกม"><b>${esc(r[0])}</b></td><td data-l="ชื่อจริง">${esc(r[1])}</td><td data-l="DE ทำอะไร">${esc(r[2])}</td><td data-l="เครื่องมือ">${esc(r[3])}</td></tr>`).join('');
+$('#runT').innerHTML=RUNS.map(r=>`<tr><td data-l="รอบรัน">${esc(r.run_at)}</td><td data-l="วันขาย">${esc(r.date)}</td><td data-l="ผล"><span class="tag ${r.gate==='COMPLETE'?'ok':r.gate==='BLOCKED'?'bad':'warn'}">${esc(r.gate)}</span></td><td data-l="แก้ว" class="n">${r.gate==='BLOCKED'?'—':Number(r.cups).toLocaleString()}</td><td data-l="รายได้" class="n">${r.gate==='BLOCKED'?'—':fmt(r.revenue)}</td><td data-l="เกิดอะไรขึ้น">${esc(r.note)}</td></tr>`).join('');
+
+/* ---------- สถานะสำหรับรีโหลด ---------- */
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)try{hot.snapshot(()=>({app,sel:[...CUR],mode,speed}))}catch(err){}
+function boot(st){st=st||{};if(Array.isArray(st.sel))CUR=new Set(st.sel.filter(i=>PM[i]));if(st.mode==='naive'){mode='naive';segSet('#mode','naive')}
+  if(st.speed){speed=st.speed;segSet('#spd',speed)}
+  drawChips();showDetail(null);previewSandbox();switchApp(st.app==='sandbox'?'sandbox':'play')}
+try{hot&&hot.ready?hot.ready(boot):boot(hot&&hot.data)}catch(err){boot({})}
+}
+</script>
+<script>
+{
+let dp=null;const bar=document.getElementById('install'),btn=document.getElementById('installBtn'),tx=document.getElementById('installTxt');
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;if(!standalone){bar.hidden=false;btn.hidden=false}});
+btn.addEventListener('click',async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice}catch(_){}dp=null;bar.hidden=true});
+addEventListener('appinstalled',()=>{bar.hidden=true});
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(ios&&!standalone){tx.textContent='ติดตั้งบน iPhone: เปิดหน้านี้ใน Safari กดปุ่มแชร์ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"';bar.hidden=false}
+if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+}
+</script>
+</body>
+</html>
